@@ -36,7 +36,22 @@ export interface Trophy {
   /** Supplies a default score when a future trophy has no explicit points. */
   kind: TrophyKind;
   points?: number;
+  /** Legacy keys remain readable and scoreable, but no longer get their own card. */
+  hidden?: boolean;
 }
+
+export const LEAGUE_SCORER_TROPHY_KEYS = [
+  "goleador_premier",
+  "goleador_serie_a",
+  "goleador_laliga",
+  "goleador_bundesliga",
+  "goleador_ligue_1",
+  "goleador_primera_chile",
+  "goleador_brasileirao",
+  "goleador_liga_argentina",
+] as const;
+
+const LEAGUE_SCORER_KEY_SET = new Set<string>(LEAGUE_SCORER_TROPHY_KEYS);
 
 /** Defaults requested for competitions added to the catalogue later. */
 export const DEFAULT_TROPHY_POINTS: Record<TrophyKind, number> = {
@@ -55,51 +70,51 @@ export function trophyPoints(trophy: Trophy): number {
 export const TROPHIES: Trophy[] = [
   // Inglaterra — liga más difícil del mundo según la escalera acordada
   { key: "premier", label: "Premier League", short: "Premier", group: "club", country: "inglaterra", kind: "liga", points: 60 },
-  { key: "goleador_premier", label: "Goleador de la Premier League", short: "Goleador PL", group: "individual", country: "inglaterra", kind: "individual", points: 25 },
+  { key: "goleador_premier", label: "Goleador de la Premier League", short: "Goleador PL", group: "individual", country: "inglaterra", kind: "individual", points: 25, hidden: true },
   { key: "fa_cup", label: "FA Cup", short: "FA Cup", group: "club", country: "inglaterra", kind: "copa", points: 30 },
   { key: "community_shield", label: "Community Shield", short: "C. Shield", group: "club", country: "inglaterra", kind: "supercopa", points: 12 },
   { key: "efl_cup", label: "EFL Cup", short: "EFL", group: "club", country: "inglaterra", kind: "copa", points: 18 },
 
   // Italia
   { key: "serie_a", label: "Serie A", short: "Serie A", group: "club", country: "italia", kind: "liga", points: 50 },
-  { key: "goleador_serie_a", label: "Goleador de la Serie A", short: "Goleador SA", group: "individual", country: "italia", kind: "individual", points: 22 },
+  { key: "goleador_serie_a", label: "Goleador de la Serie A", short: "Goleador SA", group: "individual", country: "italia", kind: "individual", points: 22, hidden: true },
   { key: "copa_italia", label: "Copa de Italia", short: "Copa Italia", group: "club", country: "italia", kind: "copa", points: 25 },
   { key: "supercopa_italia", label: "Supercopa Italiana", short: "Superc. Italia", group: "club", country: "italia", kind: "supercopa", points: 10 },
 
   // España
   { key: "laliga", label: "LaLiga (Liga de España)", short: "LaLiga", group: "club", country: "espana", kind: "liga", points: 50 },
-  { key: "goleador_laliga", label: "Goleador de LaLiga", short: "Goleador LL", group: "individual", country: "espana", kind: "individual", points: 22 },
+  { key: "goleador_laliga", label: "Goleador de LaLiga", short: "Goleador LL", group: "individual", country: "espana", kind: "individual", points: 22, hidden: true },
   { key: "copa_rey", label: "Copa del Rey", short: "Copa Rey", group: "club", country: "espana", kind: "copa", points: 25 },
   { key: "supercopa_espana", label: "Supercopa de España", short: "Superc. España", group: "club", country: "espana", kind: "supercopa", points: 10 },
 
   // Alemania
   { key: "bundesliga", label: "Bundesliga", short: "Bundesliga", group: "club", country: "alemania", kind: "liga", points: 45 },
-  { key: "goleador_bundesliga", label: "Goleador de la Bundesliga", short: "Goleador BL", group: "individual", country: "alemania", kind: "individual", points: 20 },
+  { key: "goleador_bundesliga", label: "Goleador de la Bundesliga", short: "Goleador BL", group: "individual", country: "alemania", kind: "individual", points: 20, hidden: true },
   { key: "dfb_pokal", label: "Copa de Alemania (DFB-Pokal)", short: "DFB-Pokal", group: "club", country: "alemania", kind: "copa", points: 22 },
   { key: "supercopa_alemania", label: "DFL Supercup (Supercopa de Alemania)", short: "DFL Supercup", group: "club", country: "alemania", kind: "supercopa", points: 9 },
 
   // Francia
   { key: "ligue_1", label: "Ligue 1", short: "Ligue 1", group: "club", country: "francia", kind: "liga", points: 35 },
-  { key: "goleador_ligue_1", label: "Goleador de la Ligue 1", short: "Goleador L1", group: "individual", country: "francia", kind: "individual", points: 18 },
+  { key: "goleador_ligue_1", label: "Goleador de la Ligue 1", short: "Goleador L1", group: "individual", country: "francia", kind: "individual", points: 18, hidden: true },
   { key: "copa_fracia", label: "Copa de Francia", short: "Copa Francia", group: "club", country: "francia", kind: "copa", points: 18 },
   { key: "trofeo_campeones_fracia", label: "Trophée des Champions (Supercopa de Francia)", short: "Trophée Ch.", group: "club", country: "francia", kind: "supercopa", points: 9 },
 
   // Chile
   { key: "primera_chile", label: "Primera División de Chile", short: "Liga Chile", group: "club", country: "chile", kind: "liga", points: 20 },
-  { key: "goleador_primera_chile", label: "Goleador de la Primera División de Chile", short: "Goleador CHI", group: "individual", country: "chile", kind: "individual", points: 10 },
+  { key: "goleador_primera_chile", label: "Goleador de la Primera División de Chile", short: "Goleador CHI", group: "individual", country: "chile", kind: "individual", points: 10, hidden: true },
   { key: "copa_chile", label: "Copa de Chile", short: "Copa Chile", group: "club", country: "chile", kind: "copa", points: 10 },
   { key: "supercopa_chile", label: "Supercopa de Chile", short: "Superc. Chile", group: "club", country: "chile", kind: "supercopa", points: 5 },
   { key: "copa_liga_chile", label: "Copa de la Liga de Chile", short: "Copa Liga Chile", group: "club", country: "chile", kind: "copa", points: 7 },
 
   // Brasil
   { key: "brasileirao", label: "Brasileirão (Liga de Brasil)", short: "Brasileirão", group: "club", country: "brasil", kind: "liga", points: 30 },
-  { key: "goleador_brasileirao", label: "Goleador del Brasileirão", short: "Goleador BRA", group: "individual", country: "brasil", kind: "individual", points: 15 },
+  { key: "goleador_brasileirao", label: "Goleador del Brasileirão", short: "Goleador BRA", group: "individual", country: "brasil", kind: "individual", points: 15, hidden: true },
   { key: "copa_brasil", label: "Copa de Brasil", short: "Copa Brasil", group: "club", country: "brasil", kind: "copa", points: 15 },
   { key: "supercopa_brasil", label: "Supercopa de Brasil", short: "Superc. Brasil", group: "club", country: "brasil", kind: "supercopa", points: 8 },
 
   // Argentina
   { key: "liga_argentina", label: "Liga de Argentina", short: "Liga Arg.", group: "club", country: "argentina", kind: "liga", points: 25 },
-  { key: "goleador_liga_argentina", label: "Goleador de la Liga de Argentina", short: "Goleador ARG", group: "individual", country: "argentina", kind: "individual", points: 12 },
+  { key: "goleador_liga_argentina", label: "Goleador de la Liga de Argentina", short: "Goleador ARG", group: "individual", country: "argentina", kind: "individual", points: 12, hidden: true },
   { key: "copa_argentina", label: "Copa Argentina", short: "Copa Arg.", group: "club", country: "argentina", kind: "copa", points: 12 },
   { key: "supercopa_argentina", label: "Supercopa Argentina", short: "Superc. Arg.", group: "club", country: "argentina", kind: "supercopa", points: 6 },
 
@@ -135,7 +150,7 @@ export const TROPHIES: Trophy[] = [
 
   // Premios individuales
   { key: "balon_oro", label: "Balón de Oro", short: "B. Oro", group: "individual", country: "individual", kind: "individual", points: 100 },
-  { key: "bota_oro", label: "Bota de Oro de liga (genérica)", short: "Bota liga", group: "individual", country: "individual", kind: "individual", points: 45 },
+  { key: "bota_oro", label: "Bota de Oro de Liga", short: "Bota liga", group: "individual", country: "individual", kind: "individual", points: 45 },
   { key: "botin_oro_europeo", label: "Botín de Oro europeo", short: "Botín Eur.", group: "individual", country: "individual", kind: "individual", points: 45 },
   { key: "the_best", label: "The Best FIFA", short: "The Best", group: "individual", country: "individual", kind: "individual", points: 70 },
   { key: "mejor_jugador_champions", label: "Mejor jugador Champions", short: "MVP UCL", group: "individual", country: "individual", kind: "individual", points: 40 },
@@ -193,6 +208,19 @@ const GROUP_OF = new Map(TROPHIES.map((t) => [t.key, t.group]));
 
 export type TrophyCounts = Record<string, number>;
 
+/** All saved league-scorer variants feed the single visible Bota de Oro de Liga card. */
+export function displayTrophyCount(trophies: TrophyCounts, key: string): number {
+  if (key !== "bota_oro") return trophies[key] ?? 0;
+  return (trophies["bota_oro"] ?? 0) + LEAGUE_SCORER_TROPHY_KEYS.reduce(
+    (total, legacyKey) => total + (trophies[legacyKey] ?? 0),
+    0,
+  );
+}
+
+export function isLegacyLeagueScorerKey(key: string): boolean {
+  return LEAGUE_SCORER_KEY_SET.has(key);
+}
+
 export interface CareerSeason {
   id: string;
   season_number: number;
@@ -241,7 +269,7 @@ export function trophiesByCountry(): TrophySection[] {
   return TROPHY_COUNTRY_ORDER.map((country) => ({
     country,
     label: TROPHY_COUNTRY_LABELS[country],
-    trophies: TROPHIES.filter((t) => t.country === country),
+    trophies: TROPHIES.filter((t) => t.country === country && !t.hidden),
   })).filter((section) => section.trophies.length > 0);
 }
 
@@ -430,7 +458,7 @@ export const COMPARE_METRICS: Metric[] = [
       key: t.key,
       label: t.label,
       section: section.label,
-      get: (s: CareerSummary) => s.trophies[t.key] ?? 0,
+      get: (s: CareerSummary) => displayTrophyCount(s.trophies, t.key),
     })),
   ),
   { key: "palmares", label: "Palmarés", section: "Totales", get: (s) => s.palmares },

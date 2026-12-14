@@ -20,3 +20,8 @@
 - [ ] Ampliar rivales (Bellingham, Pedri, Rodri, hijos y promesas ficticias) y noticias de copas, ligas, selecciones y premios individuales.
 - [x] Permitir que cualquier usuario autenticado gestione carreras, temporadas, jugadores, títulos e historia en la instancia remixeada.
 - [x] Limitar la lectura y gestión del palmarés al propietario de cada carrera o jugador.
+- [ ] Unificar los goleadores de liga en «Bota de Oro de Liga» y reflejar al jugador en las noticias.
+- [ ] Ocultar todo resultado o fichaje posterior al año jugado y programar los debuts graduales.
+- [ ] Ampliar rivales reales, simplificar los avisos de ficción y anunciar continuidad o traspaso del jugador.
+- [ ] Ajustar historia real, compensación de Balones de Oro, leyendas, campeones plausibles y calendario internacional.
+- [ ] Probar los cinco ajustes y verificar vitrina, noticias y simulación en pantalla.
