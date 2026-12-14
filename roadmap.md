@@ -19,3 +19,4 @@
 
 - [ ] Ampliar rivales (Bellingham, Pedri, Rodri, hijos y promesas ficticias) y noticias de copas, ligas, selecciones y premios individuales.
 - [x] Permitir que cualquier usuario autenticado gestione carreras, temporadas, jugadores, títulos e historia en la instancia remixeada.
+- [x] Limitar la lectura y gestión del palmarés al propietario de cada carrera o jugador.

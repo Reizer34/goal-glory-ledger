@@ -75,7 +75,7 @@ function LoginPage() {
       <p className="eyebrow text-primary">Zona de edición</p>
       <h1 className="mt-2 text-6xl leading-none">{mode === "signin" ? "Entrar" : "Crear cuenta"}</h1>
       <p className="mt-3 text-sm text-muted-foreground">
-        Todas las personas que inician sesión pueden crear, editar y borrar contenido del palmarés.
+        Cada cuenta tiene su propio palmarés: inicia sesión para ver y gestionar tus carreras y jugadores.
       </p>
 
       <div className="mt-8 grid gap-3">

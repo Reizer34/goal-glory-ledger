@@ -25,13 +25,13 @@ import {
   type SeasonRow,
   type TrophyGroup,
 } from "@/lib/careers";
+import { canManageOwnedContent } from "@/lib/permissions";
 import { careerQuery } from "@/lib/queries";
 
 export const Route = createFileRoute("/carreras/$careerId")({
   loader: async ({ context, params }) => {
     const data = await context.queryClient.ensureQueryData(careerQuery(params.careerId));
-    if (!data) throw notFound();
-    return { name: data.name, player: data.player_name };
+    return data ? { name: data.name, player: data.player_name } : null;
   },
   head: ({ loaderData }) => {
     const name = loaderData?.name ?? "Carrera";
@@ -90,13 +90,17 @@ function TrophyBadges({ row, groups }: { row: SeasonRow; groups: TrophyGroup[] }
 
 function CareerPage() {
   const { careerId } = Route.useParams();
-  const { data: career } = useSuspenseQuery(careerQuery(careerId));
-  const { isAdmin } = useAuth();
+  const { data: career, isFetching } = useSuspenseQuery(careerQuery(careerId));
+  const { session } = useAuth();
   const qc = useQueryClient();
   const navigate = useNavigate();
   const [upTo, setUpTo] = useState<number | null>(null);
-  if (!career) return null;
+  if (!career) {
+    if (isFetching) return <main className="mx-auto max-w-6xl px-4 py-24 text-muted-foreground">Cargando carrera…</main>;
+    throw notFound();
+  }
 
+  const isAdmin = canManageOwnedContent(session, career.owner_id);
   const allRows = buildSeasonRows(career.career_seasons);
   const maxNum = allRows.at(-1)?.season_number ?? 0;
   const limit = upTo === null ? maxNum : Math.min(upTo, maxNum);

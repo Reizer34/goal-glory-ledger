@@ -22,13 +22,13 @@ import {
   titleCategoriesByCountry,
   titlesBySeason,
 } from "@/lib/palmares";
+import { canManageOwnedContent } from "@/lib/permissions";
 import { playerQuery } from "@/lib/queries";
 
 export const Route = createFileRoute("/jugadores/$playerId")({
   loader: async ({ context, params }) => {
     const data = await context.queryClient.ensureQueryData(playerQuery(params.playerId));
-    if (!data.player) throw notFound();
-    return { name: data.player.name, nationality: data.player.nationality };
+    return data.player ? { name: data.player.name, nationality: data.player.nationality } : null;
   },
   head: ({ loaderData }) => {
     const name = loaderData?.name ?? "Jugador";
@@ -63,14 +63,18 @@ export const Route = createFileRoute("/jugadores/$playerId")({
 
 function PlayerPage() {
   const { playerId } = Route.useParams();
-  const { data } = useSuspenseQuery(playerQuery(playerId));
-  const { isAdmin } = useAuth();
+  const { data, isFetching } = useSuspenseQuery(playerQuery(playerId));
+  const { session } = useAuth();
   const qc = useQueryClient();
   const navigate = useNavigate();
 
   const player = data.player;
-  if (!player) return null;
+  if (!player) {
+    if (isFetching) return <main className="mx-auto max-w-6xl px-4 py-24 text-muted-foreground">Cargando jugador…</main>;
+    throw notFound();
+  }
 
+  const isAdmin = canManageOwnedContent(session, player.owner_id);
   const seasons = sortBySeason(data.seasons);
   const totals = computeTotals(seasons);
   const counts = countByCategory(data.titles);

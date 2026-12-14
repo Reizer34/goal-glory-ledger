@@ -120,6 +120,7 @@ export type Database = {
           id: string
           name: string
           nationality: string | null
+          owner_id: string
           player_name: string | null
           prologue: string | null
           updated_at: string
@@ -131,6 +132,7 @@ export type Database = {
           id?: string
           name: string
           nationality?: string | null
+          owner_id?: string
           player_name?: string | null
           prologue?: string | null
           updated_at?: string
@@ -141,6 +143,7 @@ export type Database = {
           id?: string
           name?: string
           nationality?: string | null
+          owner_id?: string
           player_name?: string | null
           prologue?: string | null
           updated_at?: string
@@ -240,6 +243,7 @@ export type Database = {
           id: string
           name: string
           nationality: string | null
+          owner_id: string
           photo_url: string | null
           position: string | null
           updated_at: string
@@ -253,6 +257,7 @@ export type Database = {
           id?: string
           name: string
           nationality?: string | null
+          owner_id?: string
           photo_url?: string | null
           position?: string | null
           updated_at?: string
@@ -265,6 +270,7 @@ export type Database = {
           id?: string
           name?: string
           nationality?: string | null
+          owner_id?: string
           photo_url?: string | null
           position?: string | null
           updated_at?: string

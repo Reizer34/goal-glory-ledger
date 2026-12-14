@@ -1,5 +1,6 @@
 import type { Session } from "@supabase/supabase-js";
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 
 import { supabase } from "@/integrations/supabase/client";
 import { canEditContent } from "@/lib/permissions";
@@ -19,17 +20,27 @@ const AuthContext = createContext<AuthState>({
 });
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient();
+  const previousUserId = useRef<string | null | undefined>(undefined);
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const { data } = supabase.auth.onAuthStateChange((_event, s) => setSession(s));
+    const applySession = (nextSession: Session | null) => {
+      const nextUserId = nextSession?.user.id ?? null;
+      if (previousUserId.current !== undefined && previousUserId.current !== nextUserId) {
+        queryClient.removeQueries();
+      }
+      previousUserId.current = nextUserId;
+      setSession(nextSession);
+    };
+    const { data } = supabase.auth.onAuthStateChange((_event, s) => applySession(s));
     supabase.auth.getSession().then(({ data: d }) => {
-      setSession(d.session);
+      applySession(d.session);
       setLoading(false);
     });
     return () => data.subscription.unsubscribe();
-  }, []);
+  }, [queryClient]);
 
   const isAdmin = canEditContent(session);
 
