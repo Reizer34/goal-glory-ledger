@@ -75,7 +75,7 @@ function LoginPage() {
       <p className="eyebrow text-primary">Zona de edición</p>
       <h1 className="mt-2 text-6xl leading-none">{mode === "signin" ? "Entrar" : "Crear cuenta"}</h1>
       <p className="mt-3 text-sm text-muted-foreground">
-        La primera cuenta que se crea queda como editora del palmarés. El resto puede ver, pero no editar.
+        Todas las personas que inician sesión pueden crear, editar y borrar contenido del palmarés.
       </p>
 
       <div className="mt-8 grid gap-3">

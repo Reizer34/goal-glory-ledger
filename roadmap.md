@@ -18,3 +18,4 @@
 - [ ] Probar cálculos, guardado y lectura; verificar Historia en pantalla y registrar la versión final.
 
 - [ ] Ampliar rivales (Bellingham, Pedri, Rodri, hijos y promesas ficticias) y noticias de copas, ligas, selecciones y premios individuales.
+- [ ] Permitir que cualquier usuario autenticado gestione carreras, temporadas, jugadores, títulos e historia en la instancia remixeada.
