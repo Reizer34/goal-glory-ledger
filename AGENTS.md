@@ -36,3 +36,4 @@ use the editor.
 - Compute the four-pillar weighted career score in the pure career helpers from stored seasons; use the same absolute scoring for the overall list and selected comparison so both views remain consistent and new careers reorder automatically.
 - Player mode derives its specific trophy definitions from the career catalogue in `src/lib/careers.ts`; `src/lib/palmares.ts` only adds player-only legacy/generic categories, so the two modes cannot drift apart.
 - Alternate-world results and rival honours are deterministic pure career helpers, with saved trophies taking precedence and fictional prospects explicitly labelled; this keeps news reproducible without changing saved statistics.
+- Career record tables and record-breaking news share pure record helpers computed from saved seasons and year-bounded rival summaries; this prevents stale records after edits.

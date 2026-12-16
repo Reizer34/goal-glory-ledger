@@ -25,3 +25,9 @@
 - [ ] Ampliar rivales reales, simplificar los avisos de ficción y anunciar continuidad o traspaso del jugador.
 - [ ] Ajustar historia real, compensación de Balones de Oro, leyendas, campeones plausibles y calendario internacional.
 - [ ] Probar los cinco ajustes y verificar vitrina, noticias y simulación en pantalla.
+
+## Correcciones históricas y récords
+- [ ] Fijar España y Palmeiras en 2026, separar torneos y habilitar Copa de la Liga de Chile desde 2019.
+- [ ] Completar resultados verificados y señalar los años sin fuente, sin inventar historia real.
+- [ ] Mostrar palmarés previo a 2019 con años desde el inicio.
+- [ ] Conectar tabla y avisos de récords para jugador y rivales, con pruebas y revisión visual.

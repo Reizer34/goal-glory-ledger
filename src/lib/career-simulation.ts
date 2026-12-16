@@ -87,15 +87,26 @@ const OTHER_REAL_GOLDEN_SHOE_WINNERS: Record<number, string> = {
   2025: "Kylian Mbappé",
 };
 
-/** Real results used until 2025 unless the saved player won that competition. */
+/** Verified results plus the explicitly requested 2026 Libertadores override. */
 const REAL_COMPETITION_WINNERS: Record<string, Record<number, string>> = {
+  community_shield: { 2019: "Manchester City", 2020: "Arsenal", 2021: "Leicester City", 2022: "Liverpool", 2023: "Arsenal", 2024: "Manchester City", 2025: "Crystal Palace", 2026: "Arsenal" },
+  efl_cup: { 2019: "Manchester City", 2020: "Manchester City", 2021: "Manchester City", 2022: "Liverpool", 2023: "Manchester United", 2024: "Liverpool", 2025: "Newcastle", 2026: "Manchester City" },
+  supercopa_espana: { 2020: "Real Madrid", 2021: "Athletic Club", 2022: "Real Madrid", 2023: "Barcelona", 2024: "Real Madrid", 2025: "Barcelona", 2026: "Barcelona" },
+  supercopa_italia: { 2019: "Lazio", 2020: "Juventus", 2021: "Inter", 2022: "Inter", 2023: "Inter", 2024: "Milan", 2025: "Napoli" },
+  supercopa_alemania: { 2019: "Borussia Dortmund", 2020: "Bayern Múnich", 2021: "Bayern Múnich", 2022: "Bayern Múnich", 2023: "RB Leipzig", 2024: "Bayer Leverkusen", 2025: "Bayern Múnich" },
+  trofeo_campeones_fracia: { 2019: "Paris Saint-Germain", 2020: "Paris Saint-Germain", 2021: "Lille", 2022: "Paris Saint-Germain", 2023: "Paris Saint-Germain", 2024: "Paris Saint-Germain", 2025: "Paris Saint-Germain", 2026: "Lens" },
+  copa_chile: { 2019: "Colo Colo", 2021: "Colo Colo", 2022: "Magallanes", 2023: "Colo Colo", 2024: "Universidad de Chile", 2025: "Huachipato", 2026: "Universidad de Chile" },
+  supercopa_chile: { 2019: "Universidad Católica", 2020: "Universidad Católica", 2021: "Universidad Católica", 2022: "Colo Colo", 2023: "Magallanes", 2024: "Colo Colo", 2025: "Universidad de Chile", 2026: "Coquimbo Unido" },
+  copa_brasil: { 2019: "Athletico Paranaense", 2020: "Palmeiras", 2021: "Atlético Mineiro", 2022: "Flamengo", 2023: "São Paulo", 2024: "Flamengo", 2025: "Corinthians" },
+  supercopa_brasil: { 2020: "Flamengo", 2021: "Flamengo", 2022: "Atlético Mineiro", 2023: "Palmeiras", 2024: "São Paulo", 2025: "Flamengo", 2026: "Corinthians" },
+  copa_argentina: { 2025: "Independiente Rivadavia", 2026: "Boca Juniors" },
   champions: {
     2019: "Liverpool", 2020: "Bayern Múnich", 2021: "Chelsea", 2022: "Real Madrid",
     2023: "Manchester City", 2024: "Real Madrid", 2025: "Paris Saint-Germain",
   },
   libertadores: {
     2019: "Flamengo", 2020: "Palmeiras", 2021: "Palmeiras", 2022: "Flamengo",
-    2023: "Fluminense", 2024: "Botafogo", 2025: "Flamengo",
+    2023: "Fluminense", 2024: "Botafogo", 2025: "Flamengo", 2026: "Palmeiras",
   },
   europa_league: {
     2019: "Chelsea", 2020: "Sevilla", 2021: "Villarreal", 2022: "Eintracht Frankfurt",
@@ -104,7 +115,7 @@ const REAL_COMPETITION_WINNERS: Record<string, Record<number, string>> = {
   conference_league: { 2022: "Roma", 2023: "West Ham", 2024: "Olympiacos", 2025: "Chelsea" },
   sudamericana: {
     2019: "Independiente del Valle", 2020: "Defensa y Justicia", 2021: "Athletico Paranaense",
-    2022: "Independiente del Valle", 2023: "LDU Quito", 2024: "Racing",
+    2022: "Independiente del Valle", 2023: "LDU Quito", 2024: "Racing", 2025: "Lanús",
   },
   supercopa_uefa: {
     2019: "Liverpool", 2020: "Bayern Múnich", 2021: "Chelsea", 2022: "Real Madrid",
@@ -138,11 +149,11 @@ const REAL_COMPETITION_WINNERS: Record<string, Record<number, string>> = {
   },
   primera_chile: {
     2019: "Universidad Católica", 2020: "Universidad Católica", 2021: "Universidad Católica",
-    2022: "Colo Colo", 2023: "Huachipato", 2024: "Colo Colo",
+    2022: "Colo Colo", 2023: "Huachipato", 2024: "Colo Colo", 2025: "Coquimbo Unido",
   },
   brasileirao: {
     2019: "Flamengo", 2020: "Flamengo", 2021: "Atlético Mineiro", 2022: "Palmeiras",
-    2023: "Palmeiras", 2024: "Botafogo",
+    2023: "Palmeiras", 2024: "Botafogo", 2025: "Flamengo",
   },
   liga_argentina: { 2019: "Racing", 2021: "River Plate", 2022: "Boca Juniors", 2023: "River Plate", 2024: "Vélez" },
   fa_cup: {
@@ -171,11 +182,11 @@ const REAL_INDIVIDUAL_WINNERS: Record<string, Record<number, string>> = {
   },
   golden_boy: {
     2019: "João Félix", 2020: "Erling Haaland", 2021: "Pedri", 2022: "Gavi",
-    2023: "Jude Bellingham", 2024: "Lamine Yamal",
+    2023: "Jude Bellingham", 2024: "Lamine Yamal", 2025: "Désiré Doué",
   },
   puskas: {
     2019: "Dániel Zsóri", 2020: "Son Heung-min", 2021: "Erik Lamela", 2022: "Marcin Oleksy",
-    2023: "Guilherme Madruga", 2024: "Alejandro Garnacho",
+    2023: "Guilherme Madruga", 2024: "Alejandro Garnacho", 2025: "Santiago Montiel",
   },
   gerd_muller: {
     2021: "Robert Lewandowski", 2022: "Robert Lewandowski", 2023: "Erling Haaland", 2024: "Harry Kane",
@@ -382,7 +393,8 @@ function competitionWinner(
   if (playerRow?.row.club?.trim()) return playerRow.row.club.trim();
 
   const real = REAL_COMPETITION_WINNERS[trophyKey]?.[year];
-  if (real && !currentClubs.includes(normalizeHistoricalName(real))) return real;
+  if (real) return real;
+  if (year <= 2026 && trophyKey !== "copa_liga_chile") return "Campeón pendiente de verificación";
 
   const country = TROPHIES.find((trophy) => trophy.key === trophyKey)?.country;
   const domesticIndex = ["inglaterra", "italia", "espana", "alemania", "francia", "chile", "brasil", "argentina"].indexOf(country ?? "");
@@ -536,15 +548,17 @@ export function buildCareerSimulation(
     for (const trophy of TROPHIES.filter((item) => item.group === "club")) {
       const countryIndex = ["inglaterra", "italia", "espana", "alemania", "francia", "chile", "brasil", "argentina"].indexOf(trophy.country);
       const league = LEAGUES[countryIndex];
-      const relevant = countryIndex < 0 || yearRows.some(({ row }) => clubBelongsToLeague(row.club, league ?? LEAGUES[0]));
+      const relevant = countryIndex < 0 || Boolean(REAL_COMPETITION_WINNERS[trophy.key]?.[year]) || yearRows.some(({ row }) => clubBelongsToLeague(row.club, league ?? LEAGUES[0]));
       const saved = yearRows.some(({ row }) => (row.trophyCounts[trophy.key] ?? 0) > 0);
       const discontinued = ["recopa_europa", "intertoto", "supercopa_libertadores", "copa_mercosur", "copa_conmebol"].includes(trophy.key);
       const clubWorldCupYear = isClubWorldCupYear(year);
       const wrongCalendar =
+        (trophy.key === "supercopa_espana" && year === 2019) ||
+        (trophy.key === "copa_chile" && year === 2020) ||
+        (trophy.key === "supercopa_brasil" && year === 2019) ||
         (trophy.key === "mundial_clubes" && !clubWorldCupYear) ||
         (trophy.key === "intercontinental" && clubWorldCupYear) ||
-        (trophy.key === "conference_league" && year < 2022) ||
-        (trophy.key === "copa_liga_chile" && year < 2026);
+        (trophy.key === "conference_league" && year < 2022);
       if ((!relevant && !saved) || (discontinued && !saved) || (wrongCalendar && !saved)) continue;
       const winner = trophy.key === "champions"
         ? champions
@@ -574,13 +588,11 @@ export function buildCareerSimulation(
 
   const messiWorldCupYear = !playerWorldCupYears.has(2022)
     ? 2022 <= lastSavedYear ? 2022 : null
-    : !playerWorldCupYears.has(2026) && 2026 <= lastSavedYear
-      ? 2026
-      : null;
+    : null;
   if (messiWorldCupYear !== null) {
     addToMap(rivalEvents, messiWorldCupYear, {
       id: `messi-mundial-${messiWorldCupYear}`, rival: "Lionel Messi", trophyKey: "mundial",
-      text: `Lionel Messi ganó el Mundial con Argentina a los ${messiWorldCupYear - MESSI_BIRTH_YEAR} años.${messiWorldCupYear === 2026 ? " Como tu jugador ganó el Mundial de 2022, Argentina lo ganó en la siguiente cita disponible." : ""}`,
+      text: `Lionel Messi ganó el Mundial con Argentina a los ${messiWorldCupYear - MESSI_BIRTH_YEAR} años.`,
     });
   }
 
@@ -589,6 +601,8 @@ export function buildCareerSimulation(
     const playerWon = playerWorldCupYears.has(year);
     const winner = playerWon
       ? nationalTeamDisplayName(nationality?.trim() || "Tu selección")
+      : year === 2026
+        ? "España"
       : year === messiWorldCupYear
         ? "Argentina"
         : WORLD_CUP_WINNERS.filter((team) => normalizeHistoricalName(team) !== normalizeHistoricalName(nationalTeamDisplayName(nationality ?? "")))[((year - 2022) / 4) % Math.max(1, WORLD_CUP_WINNERS.length - 1)] ?? "Francia";
@@ -630,7 +644,7 @@ export function buildCareerSimulation(
       const real = REAL_NATIONAL_WINNERS[key]?.[year];
       const winner = saved
         ? playerNation
-        : real && normalizeHistoricalName(real) !== normalizeHistoricalName(playerNation)
+        : real
           ? real
           : eligible[year % eligible.length] ?? "Otra selección";
       const winners = nationalWinners.get(key) ?? new Map<number, string>();

@@ -1,4 +1,5 @@
 import { TROPHIES, buildSeasonRows, type CareerSeason, type SeasonRow } from "./careers";
+import { advanceCareerRecords, initialCareerRecords, type CareerRecord } from "./career-records";
 import {
   CLUB_TITLE_TOTALS_2018,
   NATIONAL_TEAM_TITLE_TOTALS_2018,
@@ -51,6 +52,7 @@ export interface CareerTimelineSeason extends SeasonRow {
 export interface CareerHistoryBuild {
   timeline: CareerTimelineSeason[];
   rivals: RivalSummary[];
+  records: CareerRecord[];
 }
 
 /** Reads the starting year from labels such as 2019 or 2019/20. */
@@ -136,12 +138,6 @@ function awardRecords(
   if (previous < record && current >= record) {
     records.push(`${playerName} igualó el récord histórico de ${rival} con ${record} ${awardPlural}.`);
   }
-  if (previous < record + 1 && current >= record + 1) {
-    records.push(`${playerName} rompió el récord de ${rival} (${record}) y llegó a ${record + 1} ${awardPlural}.`);
-  }
-  if (previous >= record + 1 && current > previous) {
-    records.push(`${playerName} amplió su propio récord a ${current} ${awardPlural}.`);
-  }
   return records;
 }
 
@@ -168,6 +164,8 @@ export function buildCareerHistory(
   const timeline: CareerTimelineSeason[] = [];
   let playerBallons = 0;
   let playerGoldenShoes = 0;
+  const records = initialCareerRecords();
+  const playedRows: SeasonRow[] = [];
 
   for (const row of rows) {
     const milestones: CareerMilestone[] = [];
@@ -194,6 +192,11 @@ export function buildCareerHistory(
     ];
     playerBallons += wonBallons;
     playerGoldenShoes += wonGoldenShoes;
+    playedRows.push(row);
+    if (year !== null) {
+      const currentSimulation = buildCareerSimulation(playedRows.map((item) => ({ row: item, year: seasonStartYear(item.label) })), nationality, playerName);
+      recordMilestones.push(...advanceCareerRecords(records, playedRows, currentSimulation.rivals, year, playerName));
+    }
 
     timeline.push({
       ...row,
@@ -205,7 +208,7 @@ export function buildCareerHistory(
     });
   }
 
-  return { timeline, rivals: simulation.rivals };
+  return { timeline, rivals: simulation.rivals, records };
 }
 
 /** Backwards-compatible timeline-only helper used by smaller consumers. */

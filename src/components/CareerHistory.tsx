@@ -178,6 +178,16 @@ export function CareerHistory({ career, isAdmin }: { career: CareerRow; isAdmin:
               </p>
             </div>
           </div>
+          <section aria-labelledby="records-title" className="mt-5">
+            <h4 id="records-title" className="font-display text-2xl">Récords</h4>
+            <p className="mt-1 text-xs text-muted-foreground">Marcas históricas absolutas; se actualizan con las temporadas guardadas. Goles agrupados por el año inicial de la temporada, incluidos los de selección.</p>
+            <div className="mt-3 overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead><tr className="border-b border-border"><th className="p-2">Récord</th><th className="p-2">Marca</th><th className="p-2">Poseedor</th><th className="p-2">Año</th></tr></thead>
+                <tbody>{history.records.map((record) => <tr key={record.key} className="border-b border-border"><td className="p-2">{record.label}</td><td className="p-2 stat-num text-gold">{record.value}</td><td className="p-2">{record.holder}</td><td className="p-2">{record.year ?? "—"}</td></tr>)}</tbody>
+              </table>
+            </div>
+          </section>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <article className="rounded-md border border-primary/40 bg-primary/5 p-4">
               <h4 className="font-display text-xl text-gold">{career.player_name ?? career.name}</h4>
@@ -211,6 +221,7 @@ export function CareerHistory({ career, isAdmin }: { career: CareerRow; isAdmin:
                 </dl>
                 <p className="mt-3 text-xs leading-5 text-muted-foreground">
                   Balones de Oro: {rival.ballonYears.join(" · ") || "—"}
+                  {rival.championsYears.length > 0 && ` · Champions League: ${rival.championsYears.join(" · ")}`}
                   {rival.goldenShoeYears.length > 0 && ` · Botines europeos: ${rival.goldenShoeYears.join(" · ")}`}
                   {rival.worldCupYears.length > 0 && ` · Mundial: ${rival.worldCupYears.join(" · ")}`}
                 </p>
