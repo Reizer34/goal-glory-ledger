@@ -114,36 +114,33 @@ describe("historical title numbering", () => {
 });
 
 describe("real rivals and records", () => {
-  it("keeps Messi at eight Ballons d'Or when the player takes 2019, 2021 and 2023", () => {
+  it("compensates Messi only within the played years when the player takes his awards", () => {
     const history = buildCareerHistory([2019, 2021, 2023].map((year, index) =>
       season(index + 1, { label: String(year), trophies: { balon_oro: 1 } }),
     ), "Chile");
     const messi = history.rivals.find((rival) => rival.id === "messi");
     expect(messi).toMatchObject({
-      ballonDOr: 8,
-      ballonYears: [2009, 2010, 2011, 2012, 2015, 2020, 2026, 2027],
+      ballonDOr: 7,
+      ballonYears: [2009, 2010, 2011, 2012, 2015, 2020, 2022],
     });
     expect(history.timeline[0]?.rivalEvents.filter((event) => event.trophyKey === "balon_oro")).toEqual([]);
   });
 
-  it("moves Messi's 2022 World Cup to 2026 when the player wins 2022", () => {
+  it("does not move Messi to Spain's fixed 2026 World Cup", () => {
     const history = buildCareerHistory([
       season(1, { label: "2022", trophies: { mundial: 1 } }),
       season(2, { label: "2026" }),
     ], "Chile");
-    expect(history.rivals[0]?.worldCupYears).toEqual([2026]);
-    expect(history.timeline[1]?.rivalEvents).toContainEqual(expect.objectContaining({
-      id: "messi-mundial-2026",
-      text: expect.stringContaining("a los 39 años"),
-    }));
+    expect(history.rivals.find((rival) => rival.id === "messi")?.worldCupYears).toEqual([]);
+    expect(history.timeline[1]?.newsEvents.find((event) => event.trophyKey === "mundial")?.winner).toBe("España");
   });
 
   it("does not invent a Messi World Cup after age 41 when the player wins 2022 and 2026", () => {
     const history = buildCareerHistory([2022, 2026].map((year, index) =>
       season(index + 1, { label: String(year), trophies: { mundial: 1 } }),
     ), "Chile");
-    expect(history.rivals[0]?.worldCups).toBe(0);
-    expect(history.rivals[0]?.note).toContain("no queda otro Mundial");
+    expect(history.rivals.find((rival) => rival.id === "messi")?.worldCups).toBe(0);
+    expect(history.rivals.find((rival) => rival.id === "messi")?.note).toContain("no queda otro Mundial");
   });
 
   it("announces eight as a tie, nine as a new record and ten as an extension", () => {
@@ -152,13 +149,13 @@ describe("real rivals and records", () => {
     );
     const timeline = buildCareerTimeline(seasons, "Chile", "Reizer");
     expect(timeline[7]?.recordMilestones).toEqual([
-      "Reizer igualó el récord histórico de Lionel Messi con 8 Balones de Oro.",
+      "Reizer igualó el récord de Balones de Oro: 8, de Lionel Messi.",
     ]);
     expect(timeline[8]?.recordMilestones).toEqual([
-      "Reizer rompió el récord de Lionel Messi (8) y llegó a 9 Balones de Oro.",
+      "Reizer rompió el récord de Balones de Oro: 9; superó a Lionel Messi (8).",
     ]);
     expect(timeline[9]?.recordMilestones).toEqual([
-      "Reizer amplió su propio récord a 10 Balones de Oro.",
+      "Reizer amplió su propio récord de Balones de Oro a 10.",
     ]);
   });
 

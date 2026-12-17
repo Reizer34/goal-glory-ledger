@@ -20,11 +20,11 @@ describe("historical corrections and records", () => {
   it("offers the Chilean league cup from 2019", () => {
     expect(buildCareerHistory([season(2019, { copa_liga_chile: 1 })], "Chile").timeline[0]!.newsEvents.find((e) => e.trophyKey === "copa_liga_chile")?.winner).toBe("Colo-Colo");
   });
-  it("updates yearly goals and removes the record after editing", () => {
+  it("updates season goals and removes the record after editing", () => {
     const history = buildCareerHistory([season(2019, {}, 100)], "Chile", "Reizer");
-    expect(history.records.find((r) => r.key === "goals_year")).toMatchObject({ value: 100, holder: "Reizer" });
-    expect(history.timeline[0]!.recordMilestones.join()).toContain("Lionel Messi (91)");
-    expect(buildCareerHistory([season(2019, {}, 50)], "Chile").records.find((r) => r.key === "goals_year")?.value).toBe(91);
+    expect(history.records.find((r) => r.key === "goals_season")).toMatchObject({ value: 100, holder: "Reizer" });
+    expect(history.timeline[0]!.recordMilestones.join()).toContain("Lionel Messi (73)");
+    expect(buildCareerHistory([season(2019, {}, 50)], "Chile").records.find((r) => r.key === "goals_season")?.value).toBe(73);
   });
   it("updates Champions and World Cup records", () => {
     const history = buildCareerHistory([season(2019, { champions: 7, mundial: 4 })], "Chile", "Reizer");
@@ -38,5 +38,27 @@ describe("historical corrections and records", () => {
     const updated = [{ ...rival, champions: 7 }];
     expect(advanceCareerRecords(records, [], updated, 2026, "Reizer").join()).toContain("Cristiano Ronaldo rompió");
     expect(advanceCareerRecords(records, [], updated, 2027, "Reizer")).toEqual([]);
+  });
+});
+
+describe("measurable season and accumulated records", () => {
+  it("never combines two seasons just because their year labels match", () => {
+    const first = { ...season(2019, {}, 40), id: "a", season_number: 1 };
+    const second = { ...season(2019, {}, 40), id: "b", season_number: 2 };
+    const history = buildCareerHistory([first, second], "Chile", "Reizer");
+    expect(history.records.find((record) => record.key === "goals_season")?.value).toBe(73);
+    expect(history.records.some((record) => record.key === "goals_year")).toBe(false);
+  });
+  it("measures assists by club season and recalculates after editing", () => {
+    const saved = { ...season(2019), assists: 35, nt_assists: 10 };
+    expect(buildCareerHistory([saved], "Chile", "Reizer").records.find((r) => r.key === "assists_season")).toMatchObject({ value: 35, holder: "Reizer" });
+    expect(buildCareerHistory([{ ...saved, assists: 20 }], "Chile").records.find((r) => r.key === "assists_season")?.value).toBe(30);
+  });
+  it("adds national-team goals only to the accumulated goal record", () => {
+    const history = buildCareerHistory([{ ...season(2019, {}, 500), nt_goals: 100 }, season(2020, {}, 400)], "Chile", "Reizer");
+    expect(history.records.find((r) => r.key === "goals_total")).toMatchObject({ value: 1000, holder: "Reizer" });
+    expect(history.records.find((r) => r.key === "goals_season")?.value).toBe(500);
+    expect(history.timeline[1]?.recordMilestones.join()).toContain("Cristiano Ronaldo (988)");
+    expect(buildCareerHistory([season(2019, {}, 10)], "Chile").records.find((r) => r.key === "goals_total")?.value).toBe(988);
   });
 });

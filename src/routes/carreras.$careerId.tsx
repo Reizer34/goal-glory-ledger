@@ -17,6 +17,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import {
   MAX_SEASONS,
+  displayTrophyCount,
   TROPHIES,
   buildSeasonRows,
   seasonTitle,
@@ -67,12 +68,12 @@ export const Route = createFileRoute("/carreras/$careerId")({
 const trophyMeta = new Map(TROPHIES.map((t) => [t.key, t]));
 
 function TrophyBadges({ row, groups }: { row: SeasonRow; groups: TrophyGroup[] }) {
-  const items = TROPHIES.filter((t) => groups.includes(t.group) && (row.trophyCounts[t.key] ?? 0) > 0);
+  const items = TROPHIES.filter((t) => !t.hidden && groups.includes(t.group) && displayTrophyCount(row.trophyCounts, t.key) > 0);
   if (items.length === 0) return <span className="text-muted-foreground/50">—</span>;
   return (
     <div className="flex flex-wrap gap-1">
       {items.map((t) => {
-        const n = row.trophyCounts[t.key] ?? 0;
+        const n = displayTrophyCount(row.trophyCounts, t.key);
         return (
           <Badge
             key={t.key}
@@ -419,8 +420,8 @@ function CareerPage() {
               <h3 className="eyebrow mb-3 text-muted-foreground">{sec.label}</h3>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
                 {sec.trophies.map((t) => {
-                  const n = sum.trophies[t.key] ?? 0;
-                  const seasons = rows.filter((r) => (r.trophyCounts[t.key] ?? 0) > 0);
+                  const n = displayTrophyCount(sum.trophies, t.key);
+                  const seasons = rows.filter((r) => displayTrophyCount(r.trophyCounts, t.key) > 0);
                   return (
                     <article
                       key={t.key}

@@ -126,21 +126,6 @@ function numberedTitlesForRow(
   return numbered;
 }
 
-function awardRecords(
-  playerName: string,
-  previous: number,
-  current: number,
-  rival: string,
-  record: number,
-  awardPlural: string,
-): string[] {
-  const records: string[] = [];
-  if (previous < record && current >= record) {
-    records.push(`${playerName} igualó el récord histórico de ${rival} con ${record} ${awardPlural}.`);
-  }
-  return records;
-}
-
 /** Builds title numbering, simulated news, player records and rival events. */
 export function buildCareerHistory(
   seasons: CareerSeason[],
@@ -162,8 +147,6 @@ export function buildCareerHistory(
   const nationalTotals = nationalBaseline ? { ...nationalBaseline } : null;
   const clubTotals = new Map<string, Record<string, number>>();
   const timeline: CareerTimelineSeason[] = [];
-  let playerBallons = 0;
-  let playerGoldenShoes = 0;
   const records = initialCareerRecords();
   const playedRows: SeasonRow[] = [];
 
@@ -184,18 +167,11 @@ export function buildCareerHistory(
     if (year !== null && year < ALTERNATE_TIMELINE_START_YEAR) continue;
 
     const numberedTitles = numberedTitlesForRow(row, nationality, clubTotals, nationalTotals);
-    const wonBallons = row.trophyCounts["balon_oro"] ?? 0;
-    const wonGoldenShoes = row.trophyCounts["botin_oro_europeo"] ?? 0;
-    const recordMilestones = [
-      ...awardRecords(playerName, playerBallons, playerBallons + wonBallons, "Lionel Messi", 8, "Balones de Oro"),
-      ...awardRecords(playerName, playerGoldenShoes, playerGoldenShoes + wonGoldenShoes, "Lionel Messi", 6, "Botines de Oro europeos"),
-    ];
-    playerBallons += wonBallons;
-    playerGoldenShoes += wonGoldenShoes;
+    const recordMilestones: string[] = [];
     playedRows.push(row);
-    if (year !== null) {
+    {
       const currentSimulation = buildCareerSimulation(playedRows.map((item) => ({ row: item, year: seasonStartYear(item.label) })), nationality, playerName);
-      recordMilestones.push(...advanceCareerRecords(records, playedRows, currentSimulation.rivals, year, playerName));
+      recordMilestones.push(...advanceCareerRecords(records, playedRows, currentSimulation.rivals, year ?? 2018 + row.season_number, playerName));
     }
 
     timeline.push({

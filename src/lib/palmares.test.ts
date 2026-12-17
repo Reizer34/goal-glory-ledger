@@ -83,7 +83,6 @@ describe("shared trophy catalogue", () => {
     const section = titleCategoriesByCountry().find((item) => item.country === "argentina");
     expect(section?.categories.map((category) => category.key)).toEqual([
       "liga_argentina",
-      "goleador_liga_argentina",
       "copa_argentina",
       "supercopa_argentina",
     ]);
@@ -93,4 +92,9 @@ describe("shared trophy catalogue", () => {
     expect(TROPHIES.filter((trophy) => trophy.key.startsWith("goleador_"))).toHaveLength(8);
     expect(TITLE_CATEGORIES.filter((category) => category.key.startsWith("goleador_"))).toHaveLength(8);
   });
+});
+
+it("groups legacy player league awards into one visible count", () => {
+  expect(countByCategory([{ category: "goleador_laliga" }, { category: "bota_oro" }])).toEqual({ bota_oro: 2 });
+  expect(titleCategoriesByCountry().flatMap((section) => section.categories).filter((category) => category.key.startsWith("goleador_"))).toHaveLength(0);
 });

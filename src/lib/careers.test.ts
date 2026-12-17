@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import {
   DEFAULT_TROPHY_POINTS,
+  displayTrophyCount,
+  setDisplayTrophyCount,
   MAX_SEASONS,
   TROPHIES,
   buildSeasonRows,
@@ -83,7 +85,7 @@ describe("trophy catalogue by country", () => {
 
   it("lists every trophy in exactly one country section", () => {
     const flat = trophiesByCountry().flatMap((s) => s.trophies.map((t) => t.key));
-    expect(flat.sort()).toEqual(TROPHIES.map((t) => t.key).sort());
+    expect(flat.sort()).toEqual(TROPHIES.filter((t) => !t.hidden).map((t) => t.key).sort());
   });
 
   it("calls the European Super Cup Supercopa de la UEFA", () => {
@@ -383,5 +385,15 @@ describe("next season suggestion", () => {
   });
   it("keeps the 2019/20 format", () => {
     expect(suggestNextSeason([{ season_number: 1, label: "2019/20", age: 15 }], 2)).toEqual({ label: "2020/21", age: "16" });
+  });
+});
+
+describe("unified league award", () => {
+  it("sums saved variants without changing the saved trophies", () => {
+    const saved = { bota_oro: 1, goleador_laliga: 2, goleador_premier: 1, champions: 1 };
+    expect(displayTrophyCount(saved, "bota_oro")).toBe(4);
+    expect(saved.goleador_laliga).toBe(2);
+    expect(setDisplayTrophyCount(saved, "bota_oro", 3)).toEqual({ bota_oro: 3, champions: 1 });
+    expect(setDisplayTrophyCount(saved, "bota_oro", 0)).toEqual({ champions: 1 });
   });
 });

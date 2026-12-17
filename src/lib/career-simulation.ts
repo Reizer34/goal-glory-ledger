@@ -1,3 +1,4 @@
+import { VETERAN_DEBUTS, VETERAN_HONOURS } from "./career-veteran-honours";
 import { TROPHIES, type SeasonRow } from "./careers";
 import { nationalTeamDisplayName, normalizeHistoricalName } from "./career-history-data";
 
@@ -75,7 +76,7 @@ const OTHER_REAL_BALLON_WINNERS: Record<number, string> = {
   2020: "Robert Lewandowski",
   2022: "Karim Benzema",
   2024: "Rodri",
-  2025: "Ousmane Dembélé",
+  2025: "Ousmane Dembélé", 2026: "Harry Kane",
 };
 
 const OTHER_REAL_GOLDEN_SHOE_WINNERS: Record<number, string> = {
@@ -84,7 +85,7 @@ const OTHER_REAL_GOLDEN_SHOE_WINNERS: Record<number, string> = {
   2022: "Robert Lewandowski",
   2023: "Erling Haaland",
   2024: "Harry Kane",
-  2025: "Kylian Mbappé",
+  2025: "Kylian Mbappé", 2026: "Harry Kane",
 };
 
 /** Verified results plus the explicitly requested 2026 Libertadores override. */
@@ -197,6 +198,7 @@ const REAL_INDIVIDUAL_WINNERS: Record<string, Record<number, string>> = {
     2019: "Virgil van Dijk", 2020: "Robert Lewandowski", 2021: "Jorginho", 2022: "Karim Benzema",
     2023: "Rodri", 2024: "Vinícius Júnior", 2025: "Ousmane Dembélé",
   },
+  mejor_jugador_libertadores: { 2019: "Gabriel Barbosa", 2020: "Marinho", 2021: "Gustavo Gómez", 2022: "Pedro", 2023: "Germán Cano", 2024: "Luiz Henrique" },
   balon_oro_mundial_clubes: { 2025: "Cole Palmer" },
 };
 
@@ -223,8 +225,26 @@ const REAL_LEAGUE_SCORERS: Record<string, Record<number, string>> = {
   },
 };
 
+/** Explicit user choices for 2026, not claims of verified real-world results. */
+const FIXED_2026_COMPETITIONS: Record<string, string> = {
+  champions: "Manchester City", europa_league: "Tottenham Hotspur", conference_league: "Chelsea",
+  supercopa_uefa: "Real Madrid", intercontinental: "Barcelona", libertadores: "Palmeiras",
+  sudamericana: "Lanús", recopa_sudamericana: "Nacional", premier: "Liverpool",
+  fa_cup: "Crystal Palace", community_shield: "Crystal Palace", efl_cup: "Newcastle United",
+};
+const FIXED_2026_AWARDS: Record<string, string> = {
+  balon_oro_mundial: "Lamine Yamal", bota_oro_mundial: "Kylian Mbappé", mejor_jugador_champions: "Rodri",
+  mejor_jugador_libertadores: "Estêvão", the_best: "Harry Kane", golden_boy: "Endrick",
+  puskas: "Bukayo Saka", gerd_muller: "Harry Kane",
+};
+const FIXED_2026_SCORERS: Record<string, string> = {
+  goleador_premier: "Erling Haaland", goleador_laliga: "Kylian Mbappé", goleador_serie_a: "Mateo Retegui",
+  goleador_bundesliga: "Harry Kane", goleador_ligue_1: "Ousmane Dembélé",
+  goleador_primera_chile: "Fernando Zampedri", goleador_brasileirao: "Yuri Alberto", goleador_liga_argentina: "Miguel Borja",
+};
+
 const CHAMPIONS_CLUBS = ["Real Madrid", "Manchester City", "Barcelona", "Bayern Múnich", "Paris Saint-Germain", "Liverpool"];
-const LIBERTADORES_CLUBS = ["Flamengo", "Palmeiras", "River Plate", "Boca Juniors", "Colo Colo", "Nacional"];
+const LIBERTADORES_CLUBS = ["Flamengo", "Palmeiras", "River Plate", "Boca Juniors", "Nacional"];
 const WORLD_CUP_WINNERS = ["Francia", "España", "Brasil", "Argentina", "Alemania", "Inglaterra"];
 const FUTURE_STARS = [
   "mbappe", "haaland", "lamine", "bellingham", "pedri", "rodri", "vinicius", "wirtz",
@@ -242,6 +262,10 @@ function youngRival(id: string, name: string, nationality: string, birthYear: nu
 }
 
 const RIVAL_PROFILES: RivalProfile[] = [
+  { ...youngRival("neymar", "Neymar", "Brasil", 1992, 2009, "Paris Saint-Germain"), baseChampions: [2015], lastYear: 2032, stints: [{ start: 2017, club: "Paris Saint-Germain" }, { start: 2023, club: "Al Hilal" }, { start: 2025, club: "Santos" }] },
+  { ...youngRival("modric", "Luka Modrić", "Croacia", 1985, 2003, "Real Madrid"), baseBallons: [2018], baseChampions: [2014, 2016, 2017, 2018], lastYear: 2027, stints: [{ start: 2012, club: "Real Madrid" }, { start: 2025, club: "Milan" }] },
+  { ...youngRival("benzema", "Karim Benzema", "Francia", 1987, 2004, "Real Madrid"), baseChampions: [2014, 2016, 2017, 2018], lastYear: 2028, stints: [{ start: 2009, club: "Real Madrid" }, { start: 2023, club: "Al Ittihad" }] },
+  { ...youngRival("kane", "Harry Kane", "Inglaterra", 1993, 2009, "Tottenham"), stints: [{ start: 2009, club: "Tottenham" }, { start: 2023, club: "Bayern Múnich" }] },
   {
     id: "messi", name: "Lionel Messi", nationality: "Argentina", birthYear: 1987,
     debutYear: 2019, lastYear: 2028, futureStart: 2030, transferOffset: 0,
@@ -305,7 +329,7 @@ const RIVAL_PROFILES: RivalProfile[] = [
   youngRival("ciromessi", "Ciro Messi", "Argentina", 2018, 2035, "Barcelona"),
   youngRival("tashi", "Tashi Dorji", "Bután", 2014, 2032, "Arsenal"),
   youngRival("amani", "Amani Niyonzima", "Ruanda", 2016, 2034, "Paris Saint-Germain"),
-];
+].map((profile) => ({ ...profile, debutYear: VETERAN_DEBUTS[profile.id] ?? profile.debutYear }));
 
 const LEAGUES = [
   { key: "goleador_premier", label: "la Premier League", clubs: ["Arsenal", "Chelsea", "Liverpool", "Manchester City", "Manchester United", "Tottenham", "Newcastle", "Crystal Palace", "Leicester City"], fallbacks: ["Mohamed Salah", "Alexander Isak", "Cole Palmer", "Bukayo Saka"] },
@@ -392,7 +416,7 @@ function competitionWinner(
   const currentClubs = rows.map(({ row }) => normalizeHistoricalName(row.club?.trim() ?? ""));
   if (playerRow?.row.club?.trim()) return playerRow.row.club.trim();
 
-  const real = REAL_COMPETITION_WINNERS[trophyKey]?.[year];
+  const real = year === 2026 ? FIXED_2026_COMPETITIONS[trophyKey] ?? REAL_COMPETITION_WINNERS[trophyKey]?.[year] : REAL_COMPETITION_WINNERS[trophyKey]?.[year];
   if (real) return real;
   if (year <= 2026 && trophyKey !== "copa_liga_chile") return "Campeón pendiente de verificación";
 
@@ -458,7 +482,7 @@ export function buildCareerSimulation(
     ballonWinners.set(year, winner);
     addToMap(rivalEvents, year, {
       id: `real-balon-${year}`, rival: winner, trophyKey: "balon_oro",
-      text: `${winner} ganó el Balón de Oro de ${year}, como en la historia real.`,
+      text: `${winner} ganó el Balón de Oro de ${year}, ${year === 2026 ? "según los resultados fijados para esta carrera" : "según la referencia histórica"}.`,
     });
   }
 
@@ -492,7 +516,7 @@ export function buildCareerSimulation(
     goldenShoeWinners.set(year, winner);
     addToMap(rivalEvents, year, {
       id: `real-botin-${year}`, rival: winner, trophyKey: "botin_oro_europeo",
-      text: `${winner} ganó el Botín de Oro europeo de ${year}, como en la historia real.`,
+      text: `${winner} ganó el Botín de Oro europeo de ${year}, ${year === 2026 ? "según los resultados fijados para esta carrera" : "según la referencia histórica"}.`,
     });
   }
 
@@ -548,7 +572,7 @@ export function buildCareerSimulation(
     for (const trophy of TROPHIES.filter((item) => item.group === "club")) {
       const countryIndex = ["inglaterra", "italia", "espana", "alemania", "francia", "chile", "brasil", "argentina"].indexOf(trophy.country);
       const league = LEAGUES[countryIndex];
-      const relevant = countryIndex < 0 || Boolean(REAL_COMPETITION_WINNERS[trophy.key]?.[year]) || yearRows.some(({ row }) => clubBelongsToLeague(row.club, league ?? LEAGUES[0]));
+      const relevant = countryIndex < 0 || Boolean(REAL_COMPETITION_WINNERS[trophy.key]?.[year] || (year === 2026 && FIXED_2026_COMPETITIONS[trophy.key])) || yearRows.some(({ row }) => clubBelongsToLeague(row.club, league ?? LEAGUES[0]));
       const saved = yearRows.some(({ row }) => (row.trophyCounts[trophy.key] ?? 0) > 0);
       const discontinued = ["recopa_europa", "intertoto", "supercopa_libertadores", "copa_mercosur", "copa_conmebol"].includes(trophy.key);
       const clubWorldCupYear = isClubWorldCupYear(year);
@@ -679,7 +703,7 @@ export function buildCareerSimulation(
         (!team || normalizeHistoricalName(profileClub(profile, year) ?? "") === normalizeHistoricalName(team) || profile.nationality === team) &&
         (key !== "golden_boy" || year - profile.birthYear <= 21),
       );
-      const real = REAL_INDIVIDUAL_WINNERS[key]?.[year];
+      const real = year === 2026 ? FIXED_2026_AWARDS[key] ?? REAL_INDIVIDUAL_WINNERS[key]?.[year] : REAL_INDIVIDUAL_WINNERS[key]?.[year];
       const winner = saved
         ? playerName
         : real ?? (!team || eligible.length > 0
@@ -712,10 +736,10 @@ export function buildCareerSimulation(
         (row.trophyCounts[league.key] ?? 0) > 0 ||
         ((row.trophyCounts["bota_oro"] ?? 0) > 0 && clubBelongsToLeague(row.club, league)),
       );
-      const activeCandidates = RIVAL_PROFILES.filter((profile) => clubBelongsToLeague(profileClub(profile, year), league));
+      const activeCandidates = RIVAL_PROFILES.filter((profile) => !["cubarsi", "rodri", "modric", "pedri"].includes(profile.id) && clubBelongsToLeague(profileClub(profile, year), league));
       const candidate = activeCandidates[(year + league.key.length) % activeCandidates.length];
       const fallback = league.fallbacks[(year + league.key.length) % league.fallbacks.length] ?? "Goleador por definir";
-      const winner = playerWon ? playerName : REAL_LEAGUE_SCORERS[league.key]?.[year] ?? candidate?.name ?? fallback;
+      const winner = playerWon ? playerName : (year === 2026 ? FIXED_2026_SCORERS[league.key] : REAL_LEAGUE_SCORERS[league.key]?.[year]) ?? candidate?.name ?? fallback;
       addToMap(newsEvents, year, {
         id: `${league.key}-${year}`, trophyKey: "bota_oro", leagueKey: league.key, kind: "scorer", winner,
         text: `${winner} fue el máximo goleador ${league.label.startsWith("el ") ? `del ${league.label.slice(3)}` : `de ${league.label}`} en ${year}.`,
@@ -734,7 +758,7 @@ export function buildCareerSimulation(
   }
 
   const rivals: RivalSummary[] = RIVAL_PROFILES.filter((profile) => profile.debutYear <= lastSavedYear).map((profile) => {
-    const clubs: string[] = [];
+    const clubs: string[] = profile.debutYear <= 2018 ? [profile.stints.find((stint) => stint.start <= 2018)?.club ?? profile.fallbackClubs[0] ?? ""] .filter(Boolean) : [];
     for (let year = Math.max(2019, profile.debutYear); year <= Math.min(lastSavedYear, profile.lastYear); year += 1) {
       const club = profileClub(profile, year);
       const previous = profileClub(profile, year - 1);
@@ -767,7 +791,7 @@ export function buildCareerSimulation(
       ? messiWorldCupYear === null ? [] : [messiWorldCupYear]
       : [...profile.baseWorldCups, ...[...worldCupWinners].filter(([year, winner]) => winner === profile.nationality && profileClub(profile, year)).map(([year]) => year)];
 
-    const honours = TROPHIES.filter((trophy) => !trophy.hidden && !["balon_oro", "botin_oro_europeo", "mundial", "champions"].includes(trophy.key)).flatMap((trophy) => {
+    const honours = TROPHIES.filter((trophy) => !trophy.hidden && !["balon_oro", "botin_oro_europeo", "mundial", "champions", "bota_oro"].includes(trophy.key)).flatMap((trophy) => {
       const years = [...newsEvents].filter(([year, events]) => events.some((event) =>
         event.trophyKey === trophy.key && (
           event.winner === profile.name ||
@@ -777,6 +801,20 @@ export function buildCareerSimulation(
       )).map(([year]) => year);
       return years.length > 0 ? [{ label: trophy.label, years }] : [];
     });
+    for (const [key, years] of Object.entries(VETERAN_HONOURS[profile.id] ?? {})) {
+      const label = TROPHIES.find((trophy) => trophy.key === key)?.label ?? key;
+      const existing = honours.find((honour) => honour.label === label);
+      if (existing) existing.years = [...new Set([...years, ...existing.years])].sort((a, b) => a - b);
+      else honours.push({ label, years: [...years] });
+    }
+    for (const league of LEAGUES) {
+      const years = [...newsEvents].filter(([, events]) => events.some((event) => event.kind === "scorer" && event.leagueKey === league.key && event.winner === profile.name)).map(([year]) => year);
+      if (years.length === 0) continue;
+      const label = TROPHIES.find((trophy) => trophy.key === league.key)?.label ?? league.label;
+      const existing = honours.find((honour) => honour.label === label);
+      if (existing) existing.years = [...new Set([...existing.years, ...years])].sort((a, b) => a - b);
+      else honours.push({ label, years });
+    }
     for (const honour of LEGEND_EXTERNAL_HONOURS.filter((item) => item.profileId === profile.id && item.year <= lastSavedYear)) {
       const existing = honours.find((item) => item.label === honour.label);
       if (existing && !existing.years.includes(honour.year)) existing.years.push(honour.year);

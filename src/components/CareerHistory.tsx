@@ -8,7 +8,7 @@ import { ConfirmDelete } from "@/components/ConfirmDelete";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
-import { seasonTitle, seasonTrophyCounts, TROPHIES } from "@/lib/careers";
+import { displayTrophyCount, seasonTitle, seasonTrophyCounts, TROPHIES } from "@/lib/careers";
 import { buildCareerHistory } from "@/lib/career-history";
 import type { CareerRow } from "@/lib/queries";
 
@@ -180,10 +180,10 @@ export function CareerHistory({ career, isAdmin }: { career: CareerRow; isAdmin:
           </div>
           <section aria-labelledby="records-title" className="mt-5">
             <h4 id="records-title" className="font-display text-2xl">Récords</h4>
-            <p className="mt-1 text-xs text-muted-foreground">Marcas históricas absolutas; se actualizan con las temporadas guardadas. Goles agrupados por el año inicial de la temporada, incluidos los de selección.</p>
+            <p className="mt-1 text-xs text-muted-foreground">Referencias históricas fijas; se recalculan al editar temporadas. Goles y asistencias por temporada: club, sin agrupar años. Goles totales: club + selección. Referencias de temporada: Messi 2011/12 (73 goles y 30 asistencias); goles totales: Cristiano, 988 (referencia 2026). No se inventan estadísticas de goles ni asistencias para rivales.</p>
             <div className="mt-3 overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead><tr className="border-b border-border"><th className="p-2">Récord</th><th className="p-2">Marca</th><th className="p-2">Poseedor</th><th className="p-2">Año</th></tr></thead>
+                <thead><tr className="border-b border-border"><th className="p-2">Récord</th><th className="p-2">Marca</th><th className="p-2">Poseedor</th><th className="p-2">Año de conquista</th></tr></thead>
                 <tbody>{history.records.map((record) => <tr key={record.key} className="border-b border-border"><td className="p-2">{record.label}</td><td className="p-2 stat-num text-gold">{record.value}</td><td className="p-2">{record.holder}</td><td className="p-2">{record.year ?? "—"}</td></tr>)}</tbody>
               </table>
             </div>
@@ -201,6 +201,7 @@ export function CareerHistory({ career, isAdmin }: { career: CareerRow; isAdmin:
             {history.rivals.map((rival) => (
               <article key={rival.id} className="rounded-md border border-border bg-secondary/20 p-4">
                 <h4 className="font-display text-xl text-gold">{rival.name}</h4>
+                <p className="mt-1 text-xs text-primary">{rival.nationality} · Debut {rival.debutYear}</p>
                 <dl className="mt-3 grid grid-cols-2 gap-3">
                   <div>
                     <dd className="stat-num text-3xl">{rival.ballonDOr}</dd>
@@ -225,7 +226,7 @@ export function CareerHistory({ career, isAdmin }: { career: CareerRow; isAdmin:
                   {rival.goldenShoeYears.length > 0 && ` · Botines europeos: ${rival.goldenShoeYears.join(" · ")}`}
                   {rival.worldCupYears.length > 0 && ` · Mundial: ${rival.worldCupYears.join(" · ")}`}
                 </p>
-                <details className="mt-3 text-xs text-muted-foreground">
+                <details open={timeline.length === 0} className="mt-3 text-xs text-muted-foreground">
                   <summary className="cursor-pointer text-primary">Trayectoria y minipalmarés</summary>
                   <p className="mt-2 leading-5">{rival.clubs.join(" → ") || "Sin temporadas activas"}</p>
                   <ul className="mt-2 grid gap-1">
@@ -245,7 +246,7 @@ export function CareerHistory({ career, isAdmin }: { career: CareerRow; isAdmin:
         ) : (
           <ol className="mt-6 grid gap-4">
             {timeline.map((row) => {
-              const trophies = TROPHIES.filter((trophy) => (row.trophyCounts[trophy.key] ?? 0) > 0);
+              const trophies = TROPHIES.filter((trophy) => !trophy.hidden && displayTrophyCount(row.trophyCounts, trophy.key) > 0);
               return (
                 <li key={row.id}>
                   <article className="rounded-lg border border-border bg-card p-5">
@@ -268,7 +269,7 @@ export function CareerHistory({ career, isAdmin }: { career: CareerRow; isAdmin:
                       <div className="mt-4 flex flex-wrap gap-1.5">
                         {trophies.map((trophy) => (
                           <Badge key={trophy.key} variant={trophy.group === "individual" ? "default" : "secondary"}>
-                            {trophy.label}{(row.trophyCounts[trophy.key] ?? 0) > 1 ? ` ×${row.trophyCounts[trophy.key]}` : ""}
+                            {trophy.label}{displayTrophyCount(row.trophyCounts, trophy.key) > 1 ? ` ×${displayTrophyCount(row.trophyCounts, trophy.key)}` : ""}
                           </Badge>
                         ))}
                       </div>
@@ -322,7 +323,7 @@ export function CareerHistory({ career, isAdmin }: { career: CareerRow; isAdmin:
                       <details className="mt-4 border-t border-border pt-4" open>
                         <summary className="cursor-pointer font-display text-xl text-primary">Noticias de {seasonTitle(row)} · Simulación</summary>
                         <div className="mt-3 grid gap-4">
-                          {([['competition', 'Campeones de clubes y selecciones'], ['award', 'Premios individuales'], ['scorer', 'Goleadores por liga']] as const).map(([kind, title]) => (
+                          {([['competition', 'Campeones de clubes y selecciones'], ['award', 'Premios individuales'], ['scorer', 'Goleadores por liga'], ['player', 'Trayectoria del jugador']] as const).map(([kind, title]) => (
                             <section key={kind}>
                               <h4 className="text-sm font-medium text-gold">{title}</h4>
                               <ul className="mt-2 grid gap-2">

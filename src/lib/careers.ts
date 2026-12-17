@@ -217,6 +217,15 @@ export function displayTrophyCount(trophies: TrophyCounts, key: string): number 
   );
 }
 
+/** Editing the unified count replaces its legacy variants; other trophies remain unchanged. */
+export function setDisplayTrophyCount(trophies: TrophyCounts, key: string, value: number): TrophyCounts {
+  const next = { ...trophies };
+  if (key === "bota_oro") for (const legacyKey of LEAGUE_SCORER_TROPHY_KEYS) delete next[legacyKey];
+  if (value <= 0) delete next[key];
+  else next[key] = value;
+  return next;
+}
+
 export function isLegacyLeagueScorerKey(key: string): boolean {
   return LEAGUE_SCORER_KEY_SET.has(key);
 }

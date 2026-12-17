@@ -12,6 +12,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { supabase } from "@/integrations/supabase/client";
 import {
   MAX_SEASONS,
+  displayTrophyCount,
+  setDisplayTrophyCount,
   parseTrophies,
   suggestNextSeason,
   trophiesByCountry,
@@ -87,11 +89,8 @@ export function CareerSeasonDialog({
     setF((s) => ({ ...s, [k]: e.target.value }));
   const bump = (key: string, d: number) =>
     setTrophies((t) => {
-      const n = Math.max(0, Math.min(9, (t[key] ?? 0) + d));
-      const next = { ...t };
-      if (n === 0) delete next[key];
-      else next[key] = n;
-      return next;
+      const n = Math.max(0, Math.min(1000, displayTrophyCount(t, key) + d));
+      return setDisplayTrophyCount(t, key, n);
     });
 
   async function submit(e: React.FormEvent) {
@@ -212,7 +211,7 @@ export function CareerSeasonDialog({
                 </legend>
                 <div className="grid gap-2 sm:grid-cols-2">
                   {sec.trophies.map((t) => {
-                    const n = trophies[t.key] ?? 0;
+                    const n = displayTrophyCount(trophies, t.key);
                     return (
                       <div
                         key={t.key}

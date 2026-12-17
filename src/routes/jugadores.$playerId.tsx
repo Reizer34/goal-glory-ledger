@@ -15,6 +15,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import {
   categoryLabel,
+  displayTitleCategory,
   computeTotals,
   countByCategory,
   countTeamTitles,
@@ -309,7 +310,7 @@ function PlayerPage() {
                 <h3 className="eyebrow mb-3 text-muted-foreground">{section.label}</h3>
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {categories.map((c) => {
-                    const entries = sortBySeason(data.titles.filter((t) => t.category === c.key));
+                    const entries = sortBySeason(data.titles.filter((t) => displayTitleCategory(t.category) === c.key));
                     const won = entries.length > 0;
                     return (
                       <article

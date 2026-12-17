@@ -20,11 +20,11 @@ const season = (year: number, over: Partial<CareerSeason> = {}): CareerSeason =>
 });
 
 describe("simulated world news", () => {
-  it("does not give the player's current club a continental title that was not saved", () => {
+  it("respects the historical champion even if it is the player's club", () => {
     const history = buildCareerHistory([season(2020, { club: "Bayern Múnich" })], "Chile", "Reizer");
     const news = history.timeline[0]?.newsEvents ?? [];
-    expect(news.find((event) => event.trophyKey === "champions")?.text).not.toContain("Bayern Múnich ganó");
-    expect(news.find((event) => event.trophyKey === "champions")?.text).toContain("en esta simulación");
+    expect(news.find((event) => event.trophyKey === "champions")?.winner).toBe("Bayern Múnich");
+    expect(news.find((event) => event.trophyKey === "champions")?.text).toBe("Bayern Múnich ganó la Champions League de 2020.");
   });
 
   it("uses the saved club and player for Champions and league scorer awards", () => {
@@ -38,7 +38,7 @@ describe("simulated world news", () => {
     expect(news.find((event) => event.trophyKey === "champions")?.text).toBe(
       "Bayern Múnich ganó la Champions League de 2020 con Reizer.",
     );
-    expect(news.find((event) => event.trophyKey === "goleador_bundesliga")?.text).toBe(
+    expect(news.find((event) => event.leagueKey === "goleador_bundesliga")?.text).toBe(
       "Reizer fue el máximo goleador de la Bundesliga en 2020.",
     );
     expect(news.find((event) => event.trophyKey === "botin_oro_europeo")?.text).toBe(
@@ -71,7 +71,7 @@ describe("expanded simulated competitions and rivals", () => {
   it("includes Bellingham, Pedri, Rodri and explicitly fictional future rivals through 2045", () => {
     const history = buildCareerHistory([season(2045)], "Chile");
     expect(history.rivals.map((rival) => rival.id)).toEqual(expect.arrayContaining(["bellingham", "pedri", "rodri", "cr7junior", "messijunior", "tashi", "amani"]));
-    expect(history.rivals.find((rival) => rival.id === "tashi")?.name).toContain("ficticio");
+    expect(history.rivals.find((rival) => rival.id === "tashi")?.name).toBe("Tashi Dorji");
     expect(history.timeline[0]?.rivalEvents.some((event) => event.trophyKey === "balon_oro")).toBe(true);
   });
 
@@ -114,17 +114,19 @@ describe("expanded simulated competitions and rivals", () => {
   });
   it("adds announced league scorer awards to that rival's minipalmares", () => {
     const history = buildCareerHistory([season(2023)], "Chile");
-    const event = history.timeline[0]?.newsEvents.find((item) => item.trophyKey === "goleador_bundesliga");
-    expect(event?.winner).toBe("Florian Wirtz");
-    expect(history.rivals.find((rival) => rival.name === event?.winner)?.honours).toContainEqual({ label: "Goleador de la Bundesliga", years: [2023] });
+    const event = history.timeline[0]?.newsEvents.find((item) => item.leagueKey === "goleador_bundesliga");
+    expect(event?.winner).toBe("Niclas Füllkrug");
+    const haaland = history.rivals.find((rival) => rival.id === "haaland");
+    expect(haaland?.honours).toContainEqual({ label: "Goleador de la Premier League", years: [2023] });
   });
   it("does not give the Libertadores MVP to a European-club rival when no rival plays for the winner", () => {
     const history = buildCareerHistory([season(2019)], "Chile");
-    expect(history.timeline[0]?.newsEvents.find((event) => event.trophyKey === "mejor_jugador_libertadores")?.winner).toBe("Jugador de Flamengo (personaje ficticio)");
+    expect(history.timeline[0]?.newsEvents.find((event) => event.trophyKey === "mejor_jugador_libertadores")?.winner).toBe("Gabriel Barbosa");
   });
-  it("does not announce Conference League or Chile's League Cup before their debut", () => {
+  it("keeps Conference on its calendar but enables Chile's League Cup from 2019", () => {
     const history = buildCareerHistory([season(2019, { club: "Colo-Colo" })], "Chile");
-    expect(history.timeline[0]?.newsEvents.some((event) => ["conference_league", "copa_liga_chile"].includes(event.trophyKey))).toBe(false);
+    expect(history.timeline[0]?.newsEvents.some((event) => event.trophyKey === "conference_league")).toBe(false);
+    expect(history.timeline[0]?.newsEvents.some((event) => event.trophyKey === "copa_liga_chile")).toBe(true);
   });
 });
 
@@ -145,13 +147,13 @@ describe("European Golden Shoe simulation", () => {
     );
     const timeline = buildCareerHistory(seasons, "Chile", "Reizer").timeline;
     expect(timeline[5]?.recordMilestones).toEqual([
-      "Reizer igualó el récord histórico de Lionel Messi con 6 Botines de Oro europeos.",
+      "Reizer igualó el récord de Botines de Oro europeos: 6, de Lionel Messi.",
     ]);
     expect(timeline[6]?.recordMilestones).toEqual([
-      "Reizer rompió el récord de Lionel Messi (6) y llegó a 7 Botines de Oro europeos.",
+      "Reizer rompió el récord de Botines de Oro europeos: 7; superó a Lionel Messi (6).",
     ]);
     expect(timeline[7]?.recordMilestones).toEqual([
-      "Reizer amplió su propio récord a 8 Botines de Oro europeos.",
+      "Reizer amplió su propio récord de Botines de Oro europeos a 8.",
     ]);
   });
 });

@@ -2,6 +2,7 @@
 
 import {
   TROPHIES,
+  isLegacyLeagueScorerKey,
   TROPHY_COUNTRY_LABELS,
   TROPHY_COUNTRY_ORDER,
   type TrophyCountry,
@@ -19,6 +20,7 @@ export interface TitleCategoryInfo {
   country: TitleCountry;
   /** Older broad categories stay available for existing records without cluttering empty showcases. */
   legacy?: boolean;
+  hidden?: boolean;
 }
 
 const PLAYER_ONLY_CATEGORIES: TitleCategoryInfo[] = [
@@ -32,7 +34,7 @@ const PLAYER_ONLY_CATEGORIES: TitleCategoryInfo[] = [
 
 /** The same specific trophies as career mode, plus the player's original broad categories. */
 export const TITLE_CATEGORIES: TitleCategoryInfo[] = [
-  ...TROPHIES.map(({ key, label, group, country }) => ({ key, label, group, country })),
+  ...TROPHIES.map(({ key, label, group, country, hidden }) => ({ key, label, group, country, ...(hidden ? { hidden: true } : {}) })),
   ...PLAYER_ONLY_CATEGORIES,
 ];
 
@@ -58,12 +60,16 @@ export function titleCategoriesByCountry(): TitleSection[] {
     .map((country) => ({
       country,
       label: TITLE_COUNTRY_LABELS[country],
-      categories: TITLE_CATEGORIES.filter((category) => category.country === country),
+      categories: TITLE_CATEGORIES.filter((category) => category.country === country && !category.hidden),
     }))
     .filter((section) => section.categories.length > 0);
 }
 
 const TITLE_CATEGORY_BY_KEY = new Map(TITLE_CATEGORIES.map((category) => [category.key, category]));
+
+export function displayTitleCategory(key: string): string {
+  return isLegacyLeagueScorerKey(key) ? "bota_oro" : key;
+}
 
 export function isTitleCategory(key: string): boolean {
   return TITLE_CATEGORY_BY_KEY.has(key);
@@ -125,7 +131,10 @@ export function computeTotals(seasons: Pick<SeasonStat, "matches" | "goals" | "a
 
 export function countByCategory(titles: Pick<TitleEntry, "category">[]): Record<string, number> {
   const out: Record<string, number> = {};
-  for (const t of titles) out[t.category] = (out[t.category] ?? 0) + 1;
+  for (const t of titles) {
+    const key = displayTitleCategory(t.category);
+    out[key] = (out[key] ?? 0) + 1;
+  }
   return out;
 }
 
