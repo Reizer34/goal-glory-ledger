@@ -2,6 +2,8 @@ import { VETERAN_DEBUTS, VETERAN_HONOURS } from "./career-veteran-honours";
 import { TROPHIES, type SeasonRow } from "./careers";
 import { nationalTeamDisplayName, normalizeHistoricalName } from "./career-history-data";
 
+export const SIMULATION_END_YEAR = 2053;
+
 export interface SimulationSeason {
   row: SeasonRow;
   year: number | null;
@@ -34,6 +36,8 @@ export interface RivalSummary {
   goldenShoeYears: number[];
   worldCups: number;
   worldCupYears: number[];
+  worldCupGoals: number;
+  copaAmericaGoals: number;
   champions: number;
   championsYears: number[];
   clubs: string[];
@@ -60,6 +64,8 @@ interface RivalProfile {
   baseGoldenShoes: number[];
   baseWorldCups: number[];
   baseChampions: number[];
+  baseWorldCupGoals?: number;
+  baseCopaAmericaGoals?: number;
   stints: { start: number; club: string }[];
   fallbackClubs: string[];
 }
@@ -329,7 +335,12 @@ const RIVAL_PROFILES: RivalProfile[] = [
   youngRival("ciromessi", "Ciro Messi", "Argentina", 2018, 2035, "Barcelona"),
   youngRival("tashi", "Tashi Dorji", "Bután", 2014, 2032, "Arsenal"),
   youngRival("amani", "Amani Niyonzima", "Ruanda", 2016, 2034, "Paris Saint-Germain"),
-].map((profile) => ({ ...profile, debutYear: VETERAN_DEBUTS[profile.id] ?? profile.debutYear }));
+].map((profile) => ({
+  ...profile,
+  debutYear: VETERAN_DEBUTS[profile.id] ?? profile.debutYear,
+  baseWorldCupGoals: ({ messi: 13, cristiano: 8, mbappe: 12, neymar: 8, kane: 8, lewandowski: 2 } as Record<string, number>)[profile.id] ?? 0,
+  baseCopaAmericaGoals: ({ messi: 14, neymar: 5 } as Record<string, number>)[profile.id] ?? 0,
+}));
 
 const LEAGUES = [
   { key: "goleador_premier", label: "la Premier League", clubs: ["Arsenal", "Chelsea", "Liverpool", "Manchester City", "Manchester United", "Tottenham", "Newcastle", "Crystal Palace", "Leicester City"], fallbacks: ["Mohamed Salah", "Alexander Isak", "Cole Palmer", "Bukayo Saka"] },
@@ -397,6 +408,54 @@ function profileClub(profile: RivalProfile, year: number): string | null {
   return profile.fallbackClubs[(period + profile.transferOffset) % profile.fallbackClubs.length] ?? base;
 }
 
+const STAR_PROFILE_IDS = new Set<string>([
+  ...FUTURE_STARS, "neymar", "kane", "messi", "cristiano", "lewandowski", "benzema",
+]);
+
+function clubStarPower(club: string, year: number): number {
+  const normalized = normalizeHistoricalName(club);
+  return RIVAL_PROFILES.filter((profile) =>
+    STAR_PROFILE_IDS.has(profile.id) && normalizeHistoricalName(profileClub(profile, year) ?? "") === normalized,
+  ).length;
+}
+
+function countryStarPower(country: string, year: number): number {
+  return RIVAL_PROFILES.filter((profile) =>
+    STAR_PROFILE_IDS.has(profile.id) && profile.nationality === country && profileClub(profile, year),
+  ).length;
+}
+
+/** Stable weighted draws make star-stacked teams strong without making them unbeatable. */
+function weightedClubChoice(pool: string[], year: number, trophyKey: string): string | null {
+  if (pool.length === 0) return null;
+  const weights = pool.map((club) => {
+    const stars = clubStarPower(club, year);
+    return 1 + stars * stars * 4;
+  });
+  const total = weights.reduce((sum, weight) => sum + weight, 0);
+  let draw = (year * 37 + trophyKey.length * 19) % total;
+  for (let index = 0; index < pool.length; index += 1) {
+    draw -= weights[index] ?? 0;
+    if (draw < 0) return pool[index] ?? null;
+  }
+  return pool[0] ?? null;
+}
+
+function weightedCountryChoice(pool: string[], year: number, trophyKey: string): string | null {
+  if (pool.length === 0) return null;
+  const weights = pool.map((country) => {
+    const stars = countryStarPower(country, year);
+    return 1 + stars * stars * 3;
+  });
+  const total = weights.reduce((sum, weight) => sum + weight, 0);
+  let draw = (year * 29 + trophyKey.length * 13) % total;
+  for (let index = 0; index < pool.length; index += 1) {
+    draw -= weights[index] ?? 0;
+    if (draw < 0) return pool[index] ?? null;
+  }
+  return pool[0] ?? null;
+}
+
 function clubBelongsToLeague(club: string | null, league: (typeof LEAGUES)[number]): boolean {
   if (!club) return false;
   const normalized = normalizeHistoricalName(club);
@@ -430,7 +489,7 @@ function competitionWinner(
         ? [...CHAMPIONS_CLUBS, ...LIBERTADORES_CLUBS]
         : CHAMPIONS_CLUBS;
   const pool = [...new Set(defaults)].filter((club) => !currentClubs.includes(normalizeHistoricalName(club)));
-  return pool[(year * 7 + trophyKey.length) % pool.length] ?? "Otro club";
+  return weightedClubChoice(pool, year, trophyKey) ?? "Otro club";
 }
 
 /** Builds deterministic news and rival honours through the last saved year only. */
@@ -440,7 +499,7 @@ export function buildCareerSimulation(
   playerName = "Tu jugador",
 ): CareerSimulation {
   const rows = seasons
-    .flatMap(({ row, year }) => year !== null && year >= 2019 ? [{ row, year }] : [])
+    .flatMap(({ row, year }) => year !== null && year >= 2019 && year <= SIMULATION_END_YEAR && row.season_number <= 35 ? [{ row, year }] : [])
     .sort((a, b) => a.year - b.year || a.row.season_number - b.row.season_number);
   const lastSavedYear = rows.length > 0 ? Math.max(...rows.map(({ year }) => year)) : 2018;
   const rivalEvents = new Map<number, RivalEvent[]>();
@@ -572,7 +631,8 @@ export function buildCareerSimulation(
     for (const trophy of TROPHIES.filter((item) => item.group === "club")) {
       const countryIndex = ["inglaterra", "italia", "espana", "alemania", "francia", "chile", "brasil", "argentina"].indexOf(trophy.country);
       const league = LEAGUES[countryIndex];
-      const relevant = countryIndex < 0 || Boolean(REAL_COMPETITION_WINNERS[trophy.key]?.[year] || (year === 2026 && FIXED_2026_COMPETITIONS[trophy.key])) || yearRows.some(({ row }) => clubBelongsToLeague(row.club, league ?? LEAGUES[0]));
+      // Every active league keeps producing champions, even when the player moves elsewhere.
+      const relevant = true;
       const saved = yearRows.some(({ row }) => (row.trophyCounts[trophy.key] ?? 0) > 0);
       const discontinued = ["recopa_europa", "intertoto", "supercopa_libertadores", "copa_mercosur", "copa_conmebol"].includes(trophy.key);
       const clubWorldCupYear = isClubWorldCupYear(year);
@@ -629,7 +689,7 @@ export function buildCareerSimulation(
         ? "España"
       : year === messiWorldCupYear
         ? "Argentina"
-        : WORLD_CUP_WINNERS.filter((team) => normalizeHistoricalName(team) !== normalizeHistoricalName(nationalTeamDisplayName(nationality ?? "")))[((year - 2022) / 4) % Math.max(1, WORLD_CUP_WINNERS.length - 1)] ?? "Francia";
+        : weightedCountryChoice(WORLD_CUP_WINNERS.filter((team) => normalizeHistoricalName(team) !== normalizeHistoricalName(nationalTeamDisplayName(nationality ?? ""))), year, "mundial") ?? "Francia";
     worldCupWinners.set(year, winner);
     addToMap(newsEvents, year, {
       id: `mundial-${year}`, trophyKey: "mundial", kind: "competition", winner,
@@ -670,7 +730,7 @@ export function buildCareerSimulation(
         ? playerNation
         : real
           ? real
-          : eligible[year % eligible.length] ?? "Otra selección";
+          : weightedCountryChoice(eligible, year, key) ?? "Otra selección";
       const winners = nationalWinners.get(key) ?? new Map<number, string>();
       winners.set(year, winner);
       nationalWinners.set(key, winners);
@@ -757,6 +817,46 @@ export function buildCareerSimulation(
     });
   }
 
+  const tournamentGoals = new Map<string, { worldCup: number; copaAmerica: number }>();
+  for (const profile of RIVAL_PROFILES) {
+    tournamentGoals.set(profile.id, {
+      worldCup: profile.baseWorldCupGoals ?? 0,
+      copaAmerica: profile.baseCopaAmericaGoals ?? 0,
+    });
+  }
+  const nonScorers = new Set(["cubarsi", "rodri", "modric", "pedri"]);
+  const worldCupNations = new Set([...WORLD_CUP_WINNERS, "Argentina", "Portugal", "Croacia", "Países Bajos"]);
+  const copaAmericaNations = new Set(["Argentina", "Brasil", "Uruguay", "Colombia", "Chile", "Perú", "Ecuador", "Paraguay"]);
+  for (let year = 2026; year <= lastSavedYear; year += 1) {
+    if (worldCupWinners.has(year)) {
+      const participants = RIVAL_PROFILES.filter((profile) =>
+        !nonScorers.has(profile.id) && worldCupNations.has(profile.nationality) && profileClub(profile, year),
+      );
+      const scores = new Map<string, number>();
+      for (const profile of participants) {
+        const championBonus = worldCupWinners.get(year) === profile.nationality ? 1 : 0;
+        scores.set(profile.id, (year + profile.id.length * 2) % 5 + championBonus);
+      }
+      const goldenBoot = newsEvents.get(year)?.find((event) => event.trophyKey === "bota_oro_mundial")?.winner;
+      const bootProfile = participants.find((profile) => profile.name === goldenBoot);
+      if (bootProfile) scores.set(bootProfile.id, Math.max(5, ...scores.values()) + 2);
+      for (const [id, goals] of scores) {
+        const totals = tournamentGoals.get(id);
+        if (totals) totals.worldCup += goals;
+      }
+    }
+    if (year >= 2028 && year % 4 === 0) {
+      for (const profile of RIVAL_PROFILES.filter((item) =>
+        !nonScorers.has(item.id) && copaAmericaNations.has(item.nationality) && profileClub(item, year),
+      )) {
+        const totals = tournamentGoals.get(profile.id);
+        if (!totals) continue;
+        const championBonus = nationalWinners.get("copa_america")?.get(year) === profile.nationality ? 1 : 0;
+        totals.copaAmerica += (year + profile.id.length) % 5 + championBonus;
+      }
+    }
+  }
+
   const rivals: RivalSummary[] = RIVAL_PROFILES.filter((profile) => profile.debutYear <= lastSavedYear).map((profile) => {
     const clubs: string[] = profile.debutYear <= 2018 ? [profile.stints.find((stint) => stint.start <= 2018)?.club ?? profile.fallbackClubs[0] ?? ""] .filter(Boolean) : [];
     for (let year = Math.max(2019, profile.debutYear); year <= Math.min(lastSavedYear, profile.lastYear); year += 1) {
@@ -832,6 +932,8 @@ export function buildCareerSimulation(
       goldenShoeYears: [...new Set(goldenShoeYears)].sort((a, b) => a - b),
       worldCups: new Set(worldCupYears).size,
       worldCupYears: [...new Set(worldCupYears)].sort((a, b) => a - b),
+      worldCupGoals: tournamentGoals.get(profile.id)?.worldCup ?? 0,
+      copaAmericaGoals: tournamentGoals.get(profile.id)?.copaAmerica ?? 0,
       champions: new Set(championsYears).size,
       championsYears: [...new Set(championsYears)].sort((a, b) => a - b),
       clubs,

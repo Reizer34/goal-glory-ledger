@@ -31,3 +31,10 @@
 - [ ] Completar resultados verificados y señalar los años sin fuente, sin inventar historia real.
 - [ ] Mostrar palmarés previo a 2019 con años desde el inicio.
 - [ ] Conectar tabla y avisos de récords para jugador y rivales, con pruebas y revisión visual.
+
+## Cierre de Historia y continuidad hasta 2053
+- [ ] Validar compilación, Historia y Rivales y récords en pantalla.
+- [ ] Añadir récords y avisos de goles históricos en Mundiales y Copa América.
+- [ ] Ordenar Historia en reversa y convertir temporadas en acordeones, abriendo solo la más reciente.
+- [ ] Mantener campeones coherentes y sinergia de estrellas por club hasta 2053.
+- [ ] Mostrar palmarés histórico y minipalmarés de clubes y países con nuevos títulos acumulados.

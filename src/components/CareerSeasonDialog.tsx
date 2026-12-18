@@ -42,9 +42,11 @@ const schema = z.object({
   nt_matches: count,
   nt_goals: count,
   nt_assists: count,
+  world_cup_goals: count,
+  copa_america_goals: count,
 });
 
-type NumField = "matches" | "goals" | "assists" | "nt_matches" | "nt_goals" | "nt_assists";
+type NumField = "matches" | "goals" | "assists" | "nt_matches" | "nt_goals" | "nt_assists" | "world_cup_goals" | "copa_america_goals";
 
 export function CareerSeasonDialog({
   careerId,
@@ -80,6 +82,8 @@ export function CareerSeasonDialog({
     nt_matches: season ? String(season.nt_matches) : "",
     nt_goals: season ? String(season.nt_goals) : "",
     nt_assists: season ? String(season.nt_assists) : "",
+    world_cup_goals: season ? String(season.world_cup_goals ?? 0) : "",
+    copa_america_goals: season ? String(season.copa_america_goals ?? 0) : "",
     };
   };
   const [f, setF] = useState(initial);
@@ -201,6 +205,15 @@ export function CareerSeasonDialog({
                 {statField("nt_matches", "Partidos")}
                 {statField("nt_goals", "Goles")}
                 {statField("nt_assists", "Asistencias")}
+              </div>
+            </fieldset>
+
+            <fieldset className="grid gap-2">
+              <legend className="eyebrow mb-2 text-primary">Goles en torneos de selección</legend>
+              <p className="text-xs text-muted-foreground">Solo los goles marcados en cada competición; alimentan sus récords históricos.</p>
+              <div className="grid grid-cols-2 gap-4">
+                {statField("world_cup_goals", "Goles en Mundiales")}
+                {statField("copa_america_goals", "Goles en Copa América")}
               </div>
             </fieldset>
 

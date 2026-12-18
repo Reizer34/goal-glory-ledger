@@ -1,5 +1,6 @@
 import { TROPHIES, buildSeasonRows, type CareerSeason, type SeasonRow } from "./careers";
 import { advanceCareerRecords, initialCareerRecords, type CareerRecord } from "./career-records";
+import { buildTeamHonours } from "./career-team-honours";
 import {
   CLUB_TITLE_TOTALS_2018,
   NATIONAL_TEAM_TITLE_TOTALS_2018,
@@ -53,6 +54,7 @@ export interface CareerHistoryBuild {
   timeline: CareerTimelineSeason[];
   rivals: RivalSummary[];
   records: CareerRecord[];
+  teamHonours: ReturnType<typeof buildTeamHonours>;
 }
 
 /** Reads the starting year from labels such as 2019 or 2019/20. */
@@ -184,7 +186,12 @@ export function buildCareerHistory(
     });
   }
 
-  return { timeline, rivals: simulation.rivals, records };
+  const teamHonours = buildTeamHonours(
+    simulation.newsEvents,
+    rows.map((row) => row.club?.trim() ?? "").filter(Boolean),
+    nationality ? [nationality] : [],
+  );
+  return { timeline, rivals: simulation.rivals, records, teamHonours };
 }
 
 /** Backwards-compatible timeline-only helper used by smaller consumers. */

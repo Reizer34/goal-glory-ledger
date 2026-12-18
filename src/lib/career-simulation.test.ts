@@ -130,6 +130,33 @@ describe("expanded simulated competitions and rivals", () => {
   });
 });
 
+describe("long-term stability through season 35", () => {
+  it("keeps generating major champions in 2053 but never beyond the playable limit", () => {
+    const history = buildCareerHistory([season(2053)], "Chile");
+    const news = history.timeline[0]?.newsEvents ?? [];
+    expect(news.find((event) => event.trophyKey === "champions")?.winner).not.toBe("Otro club");
+    expect(news.find((event) => event.trophyKey === "libertadores")?.winner).not.toBe("Otro club");
+    expect(news.find((event) => event.trophyKey === "premier")?.winner).not.toBe("Otro club");
+    expect(history.teamHonours.clubs.length).toBeGreaterThan(0);
+    const beyond = buildCareerHistory([season(2054)], "Chile");
+    expect(beyond.timeline[0]?.newsEvents).toEqual([]);
+  });
+
+  it("gives a club stacked with the Messi brothers and other stars a major-title edge", () => {
+    const history = buildCareerHistory([season(2041)], "Chile");
+    const champions = history.timeline[0]?.newsEvents.find((event) => event.trophyKey === "champions");
+    expect(champions?.winner).toBe("Barcelona");
+  });
+
+  it("tracks rival tournament goals so they can break the new records", () => {
+    const history = buildCareerHistory([season(2026)], "Chile");
+    const mbappe = history.rivals.find((rival) => rival.id === "mbappe");
+    expect(mbappe?.worldCupGoals).toBeGreaterThan(12);
+    expect(history.records.find((record) => record.key === "world_cup_goals")?.holder).toBe("Kylian Mbappé");
+    expect(history.timeline[0]?.recordMilestones.join()).toContain("Kylian Mbappé rompió el récord de Goles en Mundiales");
+  });
+});
+
 describe("European Golden Shoe simulation", () => {
   it("keeps Messi at six when the player takes his 2019 and 2021 awards", () => {
     const history = buildCareerHistory([

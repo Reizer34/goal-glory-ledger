@@ -59,6 +59,7 @@ export type Database = {
           assists: number
           career_id: string
           club: string | null
+          copa_america_goals: number
           created_at: string
           goals: number
           id: string
@@ -69,6 +70,7 @@ export type Database = {
           nt_matches: number
           season_number: number
           trophies: NonNullable<Json>
+          world_cup_goals: number
         }
         ComputedFields: never
         Insert: {
@@ -76,6 +78,7 @@ export type Database = {
           assists?: number
           career_id: string
           club?: string | null
+          copa_america_goals?: number
           created_at?: string
           goals?: number
           id?: string
@@ -86,12 +89,14 @@ export type Database = {
           nt_matches?: number
           season_number: number
           trophies?: NonNullable<Json>
+          world_cup_goals?: number
         }
         Update: {
           age?: number | null
           assists?: number
           career_id?: string
           club?: string | null
+          copa_america_goals?: number
           created_at?: string
           goals?: number
           id?: string
@@ -102,6 +107,7 @@ export type Database = {
           nt_matches?: number
           season_number?: number
           trophies?: NonNullable<Json>
+          world_cup_goals?: number
         }
         Relationships: [
           {

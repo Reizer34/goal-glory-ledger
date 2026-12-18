@@ -61,4 +61,14 @@ describe("measurable season and accumulated records", () => {
     expect(history.timeline[1]?.recordMilestones.join()).toContain("Cristiano Ronaldo (988)");
     expect(buildCareerHistory([season(2019, {}, 10)], "Chile").records.find((r) => r.key === "goals_total")?.value).toBe(988);
   });
+  it("uses exact World Cup and Copa América goals for player records and announcements", () => {
+    const first = { ...season(2022), world_cup_goals: 9, copa_america_goals: 0 };
+    const second = { ...season(2026), world_cup_goals: 8, copa_america_goals: 18 };
+    const history = buildCareerHistory([first, second], "Chile", "Reizer");
+    expect(history.records.find((r) => r.key === "world_cup_goals")).toMatchObject({ value: 17, holder: "Reizer" });
+    expect(history.records.find((r) => r.key === "copa_america_goals")).toMatchObject({ value: 18, holder: "Reizer" });
+    expect(history.timeline[0]?.recordMilestones.join()).toContain("Goles en Mundiales");
+    expect(history.timeline[1]?.recordMilestones.join()).toContain("Norberto Méndez / Zizinho (17)");
+    expect(buildCareerHistory([{ ...second, world_cup_goals: 2, copa_america_goals: 3 }], "Chile").records.find((r) => r.key === "copa_america_goals")?.value).toBe(17);
+  });
 });

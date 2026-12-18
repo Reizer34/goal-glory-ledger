@@ -242,6 +242,9 @@ export interface CareerSeason {
   nt_matches: number;
   nt_goals: number;
   nt_assists: number;
+  /** Tournament-specific totals used by scoring records; older saved rows default to zero. */
+  world_cup_goals?: number;
+  copa_america_goals?: number;
   trophies: unknown;
 }
 
