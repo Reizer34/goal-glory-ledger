@@ -38,6 +38,7 @@ export interface RivalSummary {
   worldCupYears: number[];
   worldCupGoals: number;
   copaAmericaGoals: number;
+  totalGoals: number | null;
   champions: number;
   championsYears: number[];
   clubs: string[];
@@ -66,6 +67,7 @@ interface RivalProfile {
   baseChampions: number[];
   baseWorldCupGoals?: number;
   baseCopaAmericaGoals?: number;
+  baseTotalGoals?: number;
   stints: { start: number; club: string }[];
   fallbackClubs: string[];
 }
@@ -182,6 +184,19 @@ const REAL_COMPETITION_WINNERS: Record<string, Record<number, string>> = {
   },
 };
 
+/** Known runners-up preserve the real tournament context when the player's club won but did not save the title. */
+const REAL_COMPETITION_RUNNER_UPS: Record<string, Record<number, string>> = {
+  copa_chile: { 2019: "Universidad de Chile" },
+  champions: {
+    2019: "Tottenham", 2020: "Paris Saint-Germain", 2021: "Manchester City", 2022: "Liverpool",
+    2023: "Inter", 2024: "Borussia Dortmund", 2025: "Inter",
+  },
+  libertadores: {
+    2019: "River Plate", 2020: "Santos", 2021: "Flamengo", 2022: "Athletico Paranaense",
+    2023: "Boca Juniors", 2024: "Atlético Mineiro", 2025: "Palmeiras",
+  },
+};
+
 const REAL_INDIVIDUAL_WINNERS: Record<string, Record<number, string>> = {
   the_best: {
     2019: "Lionel Messi", 2020: "Robert Lewandowski", 2021: "Robert Lewandowski",
@@ -277,7 +292,7 @@ const RIVAL_PROFILES: RivalProfile[] = [
     debutYear: 2019, lastYear: 2028, futureStart: 2030, transferOffset: 0,
     baseBallons: MESSI_BALLONS_BEFORE_2019,
     baseGoldenShoes: MESSI_GOLDEN_SHOES_BEFORE_2019,
-    baseWorldCups: [], baseChampions: [2006, 2009, 2011, 2015],
+    baseWorldCups: [], baseChampions: [2006, 2009, 2011, 2015], baseTotalGoals: 640,
     stints: [{ start: 2018, club: "Barcelona" }, { start: 2021, club: "Paris Saint-Germain" }, { start: 2023, club: "Inter Miami" }],
     fallbackClubs: ["Inter Miami", "Barcelona"],
   },
@@ -286,7 +301,7 @@ const RIVAL_PROFILES: RivalProfile[] = [
     debutYear: 2019, lastYear: 2026, futureStart: 2030, transferOffset: 1,
     baseBallons: [2008, 2013, 2014, 2016, 2017],
     baseGoldenShoes: [2008, 2011, 2014, 2015],
-    baseWorldCups: [], baseChampions: [2008, 2014, 2016, 2017, 2018],
+    baseWorldCups: [], baseChampions: [2008, 2014, 2016, 2017, 2018], baseTotalGoals: 670,
     stints: [{ start: 2018, club: "Juventus" }, { start: 2021, club: "Manchester United" }, { start: 2023, club: "Al Nassr" }],
     fallbackClubs: ["Al Nassr", "Sporting CP"],
   },
@@ -408,6 +423,19 @@ function profileClub(profile: RivalProfile, year: number): string | null {
   return profile.fallbackClubs[(period + profile.transferOffset) % profile.fallbackClubs.length] ?? base;
 }
 
+function simulatedRivalTotalGoals(profile: RivalProfile, lastSavedYear: number): number | null {
+  const base = profile.baseTotalGoals;
+  if (base === undefined) return null;
+  let total = base;
+  const startingRate = profile.id === "messi" ? 45 : 38;
+  for (let year = 2019; year <= Math.min(lastSavedYear, profile.lastYear); year += 1) {
+    const agePenalty = Math.max(0, year - profile.birthYear - 31) * 2;
+    const variation = (year + profile.id.length) % 5 - 2;
+    total += Math.max(10, startingRate - agePenalty + variation);
+  }
+  return total;
+}
+
 const STAR_PROFILE_IDS = new Set<string>([
   ...FUTURE_STARS, "neymar", "kane", "messi", "cristiano", "lewandowski", "benzema",
 ]);
@@ -476,8 +504,12 @@ function competitionWinner(
   if (playerRow?.row.club?.trim()) return playerRow.row.club.trim();
 
   const real = year === 2026 ? FIXED_2026_COMPETITIONS[trophyKey] ?? REAL_COMPETITION_WINNERS[trophyKey]?.[year] : REAL_COMPETITION_WINNERS[trophyKey]?.[year];
-  if (real) return real;
-  if (year <= 2026 && trophyKey !== "copa_liga_chile") return "Campeón pendiente de verificación";
+  const realBelongsToPlayer = real !== undefined && currentClubs.includes(normalizeHistoricalName(real));
+  if (real && !realBelongsToPlayer) return real;
+  if (realBelongsToPlayer) {
+    const runnerUp = REAL_COMPETITION_RUNNER_UPS[trophyKey]?.[year];
+    if (runnerUp && !currentClubs.includes(normalizeHistoricalName(runnerUp))) return runnerUp;
+  }
 
   const country = TROPHIES.find((trophy) => trophy.key === trophyKey)?.country;
   const domesticIndex = ["inglaterra", "italia", "espana", "alemania", "francia", "chile", "brasil", "argentina"].indexOf(country ?? "");
@@ -766,9 +798,11 @@ export function buildCareerSimulation(
       const real = year === 2026 ? FIXED_2026_AWARDS[key] ?? REAL_INDIVIDUAL_WINNERS[key]?.[year] : REAL_INDIVIDUAL_WINNERS[key]?.[year];
       const winner = saved
         ? playerName
-        : real ?? (!team || eligible.length > 0
-          ? choosePlayer(key, eligible.length > 0 ? eligible : key === "golden_boy" ? active.filter((profile) => year - profile.birthYear <= 21) : active)
-          : `Jugador de ${team}`);
+        : real ?? choosePlayer(key, eligible.length > 0
+          ? eligible
+          : key === "golden_boy"
+            ? active.filter((profile) => year - profile.birthYear <= 21)
+            : active);
       addToMap(newsEvents, year, {
         id: `${key}-${year}`, trophyKey: key, kind: "award", winner,
         text: `${winner} ganó ${trophy.label} de ${year}.`,
@@ -798,7 +832,8 @@ export function buildCareerSimulation(
       );
       const activeCandidates = RIVAL_PROFILES.filter((profile) => !["cubarsi", "rodri", "modric", "pedri"].includes(profile.id) && clubBelongsToLeague(profileClub(profile, year), league));
       const candidate = activeCandidates[(year + league.key.length) % activeCandidates.length];
-      const fallback = league.fallbacks[(year + league.key.length) % league.fallbacks.length] ?? "Goleador por definir";
+      const fallback = league.fallbacks[(year + league.key.length) % league.fallbacks.length] ?? league.fallbacks[0];
+      if (!fallback) continue;
       const winner = playerWon ? playerName : (year === 2026 ? FIXED_2026_SCORERS[league.key] : REAL_LEAGUE_SCORERS[league.key]?.[year]) ?? candidate?.name ?? fallback;
       addToMap(newsEvents, year, {
         id: `${league.key}-${year}`, trophyKey: "bota_oro", leagueKey: league.key, kind: "scorer", winner,
@@ -934,6 +969,7 @@ export function buildCareerSimulation(
       worldCupYears: [...new Set(worldCupYears)].sort((a, b) => a - b),
       worldCupGoals: tournamentGoals.get(profile.id)?.worldCup ?? 0,
       copaAmericaGoals: tournamentGoals.get(profile.id)?.copaAmerica ?? 0,
+      totalGoals: simulatedRivalTotalGoals(profile, lastSavedYear),
       champions: new Set(championsYears).size,
       championsYears: [...new Set(championsYears)].sort((a, b) => a - b),
       clubs,

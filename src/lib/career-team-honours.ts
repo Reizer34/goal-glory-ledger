@@ -82,7 +82,7 @@ export function buildTeamHonours(
       const trophy = TROPHIES.find((item) => item.key === event.trophyKey);
       const winner = event.winner?.trim();
       if (!trophy || !winner || event.kind !== "competition") continue;
-      if (["Campeón pendiente de verificación", "Otro club", "Otra selección"].includes(winner)) continue;
+      if (["Otro club", "Otra selección"].includes(winner)) continue;
       if (trophy.group === "club") addEventWinner(clubEvents, winner, year, event);
       if (trophy.group === "seleccion") addEventWinner(countryEvents, nationalTeamDisplayName(winner), year, event);
     }

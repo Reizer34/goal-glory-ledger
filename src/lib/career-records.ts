@@ -15,10 +15,10 @@ export function initialCareerRecords(): CareerRecord[] {
   return [
     { key: "goals_season", label: "Goles en una temporada (club)", value: 73, holder: "Lionel Messi", year: 2012 },
     { key: "assists_season", label: "Asistencias en una temporada (club)", value: 30, holder: "Lionel Messi", year: 2012 },
-    { key: "goals_total", label: "Goles totales (club + selección)", value: 988, holder: "Cristiano Ronaldo", year: 2026 },
-    { key: "balon_oro", label: "Balones de Oro", value: 8, holder: "Lionel Messi", year: 2023 },
-    { key: "botin_oro_europeo", label: "Botines de Oro europeos", value: 6, holder: "Lionel Messi", year: 2019 },
-    { key: "champions", label: "Champions League", value: 6, holder: "Paco Gento / Carvajal / Modrić / Kroos / Nacho", year: 2024 },
+    { key: "goals_total", label: "Goles totales (club + selección)", value: 805, holder: "Josef Bican", year: 1955 },
+    { key: "balon_oro", label: "Balones de Oro", value: 5, holder: "Lionel Messi", year: 2017 },
+    { key: "botin_oro_europeo", label: "Botines de Oro europeos", value: 5, holder: "Lionel Messi", year: 2018 },
+    { key: "champions", label: "Champions League", value: 6, holder: "Paco Gento", year: 1966 },
     { key: "mundial", label: "Mundiales", value: 3, holder: "Pelé", year: 1970 },
     { key: "world_cup_goals", label: "Goles en Mundiales", value: 16, holder: "Miroslav Klose", year: 2014 },
     { key: "copa_america_goals", label: "Goles en Copa América", value: 17, holder: "Norberto Méndez / Zizinho", year: 1957 },
@@ -52,9 +52,10 @@ export function advanceCareerRecords(
         : record.key === "botin_oro_europeo" ? rival.goldenShoes
         : record.key === "champions" ? rival.champions
         : record.key === "mundial" ? rival.worldCups
+        : record.key === "goals_total" ? rival.totalGoals
         : record.key === "world_cup_goals" ? rival.worldCupGoals
         : record.key === "copa_america_goals" ? rival.copaAmericaGoals : 0;
-      candidates.push({ name: rival.name, value });
+      if (value !== null) candidates.push({ name: rival.name, value });
     }
     const best = candidates.sort((a, b) => b.value - a.value || (a.name === record.holder ? -1 : b.name === record.holder ? 1 : a.name.localeCompare(b.name)))[0];
     if (!best || best.value <= record.value) continue;

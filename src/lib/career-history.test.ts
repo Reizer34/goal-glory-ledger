@@ -143,19 +143,20 @@ describe("real rivals and records", () => {
     expect(history.rivals.find((rival) => rival.id === "messi")?.note).toContain("no queda otro Mundial");
   });
 
-  it("announces eight as a tie, nine as a new record and ten as an extension", () => {
-    const seasons = Array.from({ length: 10 }, (_, index) =>
+  it("announces five as a tie, six as a new record and seven as an extension from the 2019 baseline", () => {
+    const seasons = Array.from({ length: 7 }, (_, index) =>
       season(index + 1, { label: String(2019 + index), trophies: { balon_oro: 1 } }),
     );
     const timeline = buildCareerTimeline(seasons, "Chile", "Reizer");
-    expect(timeline[7]?.recordMilestones).toEqual([
-      "Reizer igualó el récord de Balones de Oro: 8, de Lionel Messi.",
+    const news = timeline.map((row) => row.recordMilestones.filter((text) => text.includes("Balones de Oro")));
+    expect(news[4]).toEqual([
+      "Reizer igualó el récord de Balones de Oro: 5, de Lionel Messi.",
     ]);
-    expect(timeline[8]?.recordMilestones).toEqual([
-      "Reizer rompió el récord de Balones de Oro: 9; superó a Lionel Messi (8).",
+    expect(news[5]).toEqual([
+      "Reizer rompió el récord de Balones de Oro: 6; superó a Lionel Messi (5).",
     ]);
-    expect(timeline[9]?.recordMilestones).toEqual([
-      "Reizer amplió su propio récord de Balones de Oro a 10.",
+    expect(news[6]).toEqual([
+      "Reizer amplió su propio récord de Balones de Oro a 7.",
     ]);
   });
 

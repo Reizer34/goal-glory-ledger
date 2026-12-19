@@ -38,3 +38,12 @@
 - [ ] Ordenar Historia en reversa y convertir temporadas en acordeones, abriendo solo la más reciente.
 - [ ] Mantener campeones coherentes y sinergia de estrellas por club hasta 2053.
 - [ ] Mostrar palmarés histórico y minipalmarés de clubes y países con nuevos títulos acumulados.
+
+## Validación de noticias y base de 2019
+- [ ] Sustituir todos los campeones pendientes por ganadores reales o simulados.
+- [ ] Reasignar títulos reales cuando el club del jugador no los ganó en la carrera.
+- [ ] Corregir todas las marcas iniciales a 2019 y progresar los goles de Cristiano y Messi.
+- [ ] Ejecutar pruebas y validar Historia y Rivales y récords en pantalla.
+
+## Rediseño posterior de Palmarés
+- [ ] Aplicar el rediseño por subpestañas solo después de cerrar la validación anterior.

@@ -41,6 +41,29 @@ describe("historical corrections and records", () => {
   });
 });
 
+describe("2019 starting records and rival goal progression", () => {
+  it("uses only marks available at the start of 2019", () => {
+    const history = buildCareerHistory([], "Chile");
+    expect(history.records.find((record) => record.key === "goals_total")).toMatchObject({ value: 805, holder: "Josef Bican", year: 1955 });
+    expect(history.records.find((record) => record.key === "balon_oro")).toMatchObject({ value: 5, holder: "Lionel Messi", year: 2017 });
+    expect(history.records.find((record) => record.key === "botin_oro_europeo")).toMatchObject({ value: 5, holder: "Lionel Messi", year: 2018 });
+    expect(history.records.find((record) => record.key === "champions")).toMatchObject({ value: 6, holder: "Paco Gento", year: 1966 });
+    expect(history.rivals.find((rival) => rival.id === "cristiano")?.totalGoals).toBe(670);
+    expect(history.rivals.find((rival) => rival.id === "messi")?.totalGoals).toBe(640);
+  });
+
+  it("raises Cristiano and Messi from their real 2018 bases as seasons advance", () => {
+    const first = buildCareerHistory([season(2019)], "Chile").rivals;
+    const second = buildCareerHistory([season(2019), season(2020)], "Chile").rivals;
+    const firstCristiano = first.find((rival) => rival.id === "cristiano")?.totalGoals ?? 0;
+    const firstMessi = first.find((rival) => rival.id === "messi")?.totalGoals ?? 0;
+    expect(firstCristiano).toBeGreaterThan(670);
+    expect(firstMessi).toBeGreaterThan(640);
+    expect(second.find((rival) => rival.id === "cristiano")?.totalGoals ?? 0).toBeGreaterThan(firstCristiano);
+    expect(second.find((rival) => rival.id === "messi")?.totalGoals ?? 0).toBeGreaterThan(firstMessi);
+  });
+});
+
 describe("measurable season and accumulated records", () => {
   it("never combines two seasons just because their year labels match", () => {
     const first = { ...season(2019, {}, 40), id: "a", season_number: 1 };
@@ -58,16 +81,17 @@ describe("measurable season and accumulated records", () => {
     const history = buildCareerHistory([{ ...season(2019, {}, 500), nt_goals: 100 }, season(2020, {}, 400)], "Chile", "Reizer");
     expect(history.records.find((r) => r.key === "goals_total")).toMatchObject({ value: 1000, holder: "Reizer" });
     expect(history.records.find((r) => r.key === "goals_season")?.value).toBe(500);
-    expect(history.timeline[1]?.recordMilestones.join()).toContain("Cristiano Ronaldo (988)");
-    expect(buildCareerHistory([season(2019, {}, 10)], "Chile").records.find((r) => r.key === "goals_total")?.value).toBe(988);
+    expect(history.timeline[1]?.recordMilestones.join()).toContain("Josef Bican (805)");
+    expect(buildCareerHistory([season(2019, {}, 10)], "Chile").records.find((r) => r.key === "goals_total")?.value).toBe(805);
   });
   it("uses exact World Cup and Copa América goals for player records and announcements", () => {
     const first = { ...season(2022), world_cup_goals: 9, copa_america_goals: 0 };
-    const second = { ...season(2026), world_cup_goals: 8, copa_america_goals: 18 };
+    const second = { ...season(2026), world_cup_goals: 20, copa_america_goals: 18 };
     const history = buildCareerHistory([first, second], "Chile", "Reizer");
-    expect(history.records.find((r) => r.key === "world_cup_goals")).toMatchObject({ value: 17, holder: "Reizer" });
+    expect(history.records.find((r) => r.key === "world_cup_goals")).toMatchObject({ value: 29, holder: "Reizer" });
     expect(history.records.find((r) => r.key === "copa_america_goals")).toMatchObject({ value: 18, holder: "Reizer" });
-    expect(history.timeline[0]?.recordMilestones.join()).toContain("Goles en Mundiales");
+    expect(history.timeline[0]?.recordMilestones.some((text) => text.includes("Goles en Mundiales"))).toBe(false);
+    expect(history.timeline[1]?.recordMilestones.join()).toContain("Reizer rompió el récord de Goles en Mundiales: 29; superó a Miroslav Klose (16).");
     expect(history.timeline[1]?.recordMilestones.join()).toContain("Norberto Méndez / Zizinho (17)");
     expect(buildCareerHistory([{ ...second, world_cup_goals: 2, copa_america_goals: 3 }], "Chile").records.find((r) => r.key === "copa_america_goals")?.value).toBe(17);
   });

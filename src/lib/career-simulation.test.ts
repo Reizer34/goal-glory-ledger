@@ -20,11 +20,24 @@ const season = (year: number, over: Partial<CareerSeason> = {}): CareerSeason =>
 });
 
 describe("simulated world news", () => {
-  it("respects the historical champion even if it is the player's club", () => {
+  it("moves a real title to the runner-up when the player's club did not win it in the career", () => {
     const history = buildCareerHistory([season(2020, { club: "Bayern Múnich" })], "Chile", "Reizer");
     const news = history.timeline[0]?.newsEvents ?? [];
-    expect(news.find((event) => event.trophyKey === "champions")?.winner).toBe("Bayern Múnich");
-    expect(news.find((event) => event.trophyKey === "champions")?.text).toBe("Bayern Múnich ganó la Champions League de 2020.");
+    expect(news.find((event) => event.trophyKey === "champions")?.winner).toBe("Paris Saint-Germain");
+    expect(news.find((event) => event.trophyKey === "champions")?.text).toBe("Paris Saint-Germain ganó la Champions League de 2020.");
+  });
+
+  it("moves Colo-Colo's real 2019 Copa Chile to Universidad de Chile without a saved win", () => {
+    const history = buildCareerHistory([season(2019, { club: "Colo-Colo" })], "Chile", "Reizer");
+    expect(history.timeline[0]?.newsEvents.find((event) => event.trophyKey === "copa_chile")?.winner).toBe("Universidad de Chile");
+  });
+
+  it("never publishes a pending-champion placeholder from 2019 through 2026", () => {
+    for (let year = 2019; year <= 2026; year += 1) {
+      const news = buildCareerHistory([season(year)], "Chile").timeline[0]?.newsEvents ?? [];
+      expect(news.length).toBeGreaterThan(0);
+      expect(news.some((event) => event.text.includes("pendiente de verificación") || event.winner?.includes("pendiente de verificación"))).toBe(false);
+    }
   });
 
   it("uses the saved club and player for Champions and league scorer awards", () => {
@@ -168,19 +181,20 @@ describe("European Golden Shoe simulation", () => {
     expect(messi?.goldenShoeYears.filter((year) => year >= 2019).every((year) => year <= 2028)).toBe(true);
   });
 
-  it("announces six as a tie, seven as a new record and eight as an extension", () => {
-    const seasons = Array.from({ length: 8 }, (_, index) =>
+  it("announces five as a tie, six as a new record and seven as an extension from the 2019 baseline", () => {
+    const seasons = Array.from({ length: 7 }, (_, index) =>
       season(2019 + index, { trophies: { botin_oro_europeo: 1 } }),
     );
     const timeline = buildCareerHistory(seasons, "Chile", "Reizer").timeline;
-    expect(timeline[5]?.recordMilestones).toEqual([
-      "Reizer igualó el récord de Botines de Oro europeos: 6, de Lionel Messi.",
+    const news = timeline.map((row) => row.recordMilestones.filter((text) => text.includes("Botines de Oro europeos")));
+    expect(news[4]).toEqual([
+      "Reizer igualó el récord de Botines de Oro europeos: 5, de Lionel Messi.",
     ]);
-    expect(timeline[6]?.recordMilestones).toEqual([
-      "Reizer rompió el récord de Botines de Oro europeos: 7; superó a Lionel Messi (6).",
+    expect(news[5]).toEqual([
+      "Reizer rompió el récord de Botines de Oro europeos: 6; superó a Lionel Messi (5).",
     ]);
-    expect(timeline[7]?.recordMilestones).toEqual([
-      "Reizer amplió su propio récord de Botines de Oro europeos a 8.",
+    expect(news[6]).toEqual([
+      "Reizer amplió su propio récord de Botines de Oro europeos a 7.",
     ]);
   });
 });
