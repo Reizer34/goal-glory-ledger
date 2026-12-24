@@ -1,14 +1,16 @@
-# Welcome to your Lovable project
+# Goal Glory Ledger
+
+¿Dónde puedo agregar los datos del palmarés de distintos jugadores? Principalmente, jugadores como Messi, Cristiano Ronaldo, Mbappé, Haaland, Neymar, David Yaman. Pelé, Maradona y agregar nuevos jugadores. Puede agregar su número de goles por temporada, después el total, igual que la asistencia. Agregar si ganaron Champions, Mundial, Olimpia o Copa América, las ligas, las copas. Balón de Oro, Botón de Oro y por temporada. Pero yo voy a agregar esos datos.
 
 This project was built with [Lovable](https://lovable.dev).
 
 ## Build with Lovable
 
-Open your project in the [Lovable editor](https://lovable.dev) and keep building.
+Continue developing this project in the [Lovable editor](https://lovable.dev/projects/86cb4975-5755-4191-b92e-870d9676083b).
 
 - **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: connect the project to GitHub and every change made in Lovable is committed straight to your repository.
-- **Full ownership**: this code is yours. Push to your repository and your changes sync back into Lovable, ready for your next prompt.
+- **Stay in sync**: every change made in Lovable is committed straight to this repository.
+- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
 
 ## Development
 
@@ -20,10 +22,3 @@ cd <repository-name>
 npm i
 npm run dev
 ```
-
-## Built with
-
-- TanStack Start
-- TypeScript
-- React
-- Tailwind CSS
