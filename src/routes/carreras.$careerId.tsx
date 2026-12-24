@@ -6,6 +6,8 @@ import { toast } from "sonner";
 
 import { CareerFormDialog } from "@/components/CareerFormDialog";
 import { CareerHistory } from "@/components/CareerHistory";
+import { CareerRetirement } from "@/components/CareerRetirement";
+import { CareerSpectator } from "@/components/CareerSpectator";
 import { CareerSeasonDialog } from "@/components/CareerSeasonDialog";
 import { ConfirmDelete } from "@/components/ConfirmDelete";
 import { Badge } from "@/components/ui/badge";
@@ -110,6 +112,9 @@ function CareerPage() {
   const sum = summarizeCareer(viewSeasons);
   const used = allRows.map((r) => r.season_number);
   const rewound = limit < maxNum;
+  const retired = career.retired_year !== null;
+  // Seasons are read-only once retired (the database enforces it too).
+  const canEditSeasons = isAdmin && !retired;
 
   const refresh = () =>
     Promise.all([
@@ -142,7 +147,7 @@ function CareerPage() {
     { label: "Total trofeos", value: sum.totalTrophies, gold: true },
   ];
 
-  const addButton = isAdmin && used.length < MAX_SEASONS && (
+  const addButton = canEditSeasons && used.length < MAX_SEASONS && (
     <CareerSeasonDialog
       careerId={careerId}
       usedNumbers={used}
@@ -156,7 +161,7 @@ function CareerPage() {
   );
 
   const rowActions = (r: SeasonRow) =>
-    isAdmin && (
+    canEditSeasons && (
       <td className="px-2 py-2">
         <div className="flex justify-end">
           <CareerSeasonDialog
@@ -229,6 +234,12 @@ function CareerPage() {
         </span>
       </div>
 
+      {isAdmin ? (
+        <CareerRetirement career={career} onChanged={refresh} />
+      ) : (
+        retired && <p className="mt-6 eyebrow text-primary">Retirado en {career.retired_year}</p>
+      )}
+
       {maxNum > 1 && (
         <div className={`mt-6 rounded-lg border p-4 ${rewound ? "border-primary/60 bg-primary/5" : "border-border bg-card"}`}>
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -288,12 +299,17 @@ function CareerPage() {
             <TabsTrigger value="club">Temporadas</TabsTrigger>
             <TabsTrigger value="seleccion">Selección</TabsTrigger>
             <TabsTrigger value="vitrina">Vitrina</TabsTrigger>
+            {retired && <TabsTrigger value="espectador">Modo Espectador</TabsTrigger>}
           </TabsList>
           {addButton}
         </div>
 
         <TabsContent value="historia" className="mt-6">
-          <CareerHistory career={{ ...career, career_seasons: viewSeasons }} isAdmin={isAdmin} />
+          <CareerHistory
+            career={{ ...career, career_seasons: viewSeasons }}
+            isAdmin={isAdmin}
+            worldYear={rewound ? null : career.world_year}
+          />
         </TabsContent>
 
         <TabsContent value="club" className="mt-6">
@@ -316,7 +332,7 @@ function CareerPage() {
                     <th className={`${th} border-l border-border text-primary`}>Palmarés</th>
                     <th className={`${th} text-primary`}>Total trofeos</th>
                     <th className={`${th} text-primary`}>Trofeo temporada</th>
-                    {isAdmin && <th className="w-20" />}
+                    {canEditSeasons && <th className="w-20" />}
                   </tr>
                 </thead>
                 <tbody>
@@ -354,7 +370,7 @@ function CareerPage() {
                     <td className={`${td} border-l border-border text-lg text-gold`}>{last?.palmares ?? 0}</td>
                     <td className={`${td} text-lg text-gold`}>{last?.totalTrophies ?? 0}</td>
                     <td />
-                    {isAdmin && <td />}
+                    {canEditSeasons && <td />}
                   </tr>
                 </tfoot>
               </table>
@@ -378,7 +394,7 @@ function CareerPage() {
                     <th className={th}>Asist.</th>
                     <th className={th}>Total asist.</th>
                     <th className="min-w-48 px-3 py-3 text-left">Títulos con la selección</th>
-                    {isAdmin && <th className="w-20" />}
+                    {canEditSeasons && <th className="w-20" />}
                   </tr>
                 </thead>
                 <tbody>
@@ -406,7 +422,7 @@ function CareerPage() {
                     <td className={`${td} text-lg`}>{sum.nt_matches}</td>
                     <td className={`${td} text-lg text-gold`} colSpan={2}>{sum.nt_goals}</td>
                     <td className={`${td} text-lg`} colSpan={2}>{sum.nt_assists}</td>
-                    <td colSpan={isAdmin ? 2 : 1} />
+                    <td colSpan={canEditSeasons ? 2 : 1} />
                   </tr>
                 </tfoot>
               </table>
@@ -447,6 +463,11 @@ function CareerPage() {
             </section>
           ))}
         </TabsContent>
+        {retired && (
+          <TabsContent value="espectador" className="mt-6">
+            <CareerSpectator career={career} isAdmin={isAdmin} onChanged={refresh} />
+          </TabsContent>
+        )}
       </Tabs>
     </main>
   );
