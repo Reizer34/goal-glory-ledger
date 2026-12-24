@@ -409,10 +409,13 @@ const LEAGUES = [
   { key: "goleador_laliga", label: "LaLiga", clubs: ["Real Madrid", "Barcelona", "Atlético de Madrid", "Sevilla", "Villarreal", "Valencia", "Real Sociedad", "Real Betis", "Athletic Club"], fallbacks: ["Karim Benzema", "Vinícius Júnior", "Antoine Griezmann", "Artem Dovbyk"] },
   { key: "goleador_bundesliga", label: "la Bundesliga", clubs: ["Bayern Múnich", "Bayern Munich", "Borussia Dortmund", "Bayer Leverkusen", "Eintracht Frankfurt", "RB Leipzig", "Stuttgart"], fallbacks: ["Harry Kane", "Serhou Guirassy", "Patrik Schick", "Nick Woltemade"] },
   { key: "goleador_ligue_1", label: "la Ligue 1", clubs: ["Paris Saint-Germain", "PSG", "Olympique de Marsella", "Mónaco", "Lille", "Rennes", "Nantes", "Toulouse"], fallbacks: ["Ousmane Dembélé", "Jonathan David", "Mason Greenwood", "Bradley Barcola"] },
-  { key: "goleador_primera_chile", label: "la Primera División de Chile", clubs: ["Colo Colo", "Colo-Colo", "Universidad de Chile", "Universidad Católica", "U. de Concepción", "Huachipato"], fallbacks: ["Fernando Zampedri", "Gonzalo Sosa", "Lucas Di Yorio", "Maximiliano Salas"] },
+  { key: "goleador_primera_chile", label: "la Primera División de Chile", clubs: ["Colo Colo", "Colo-Colo", "Universidad de Chile", "Universidad Católica", "Cobreloa", "Huachipato"], fallbacks: ["Fernando Zampedri", "Gonzalo Sosa", "Lucas Di Yorio", "Maximiliano Salas"] },
   { key: "goleador_brasileirao", label: "el Brasileirão", clubs: ["Flamengo", "Palmeiras", "Botafogo", "Fluminense", "Atlético Mineiro", "Athletico Paranaense", "São Paulo"], fallbacks: ["Pedro", "Kaio Jorge", "Yuri Alberto", "Flaco López"] },
   { key: "goleador_liga_argentina", label: "la Liga de Argentina", clubs: ["River Plate", "Boca Juniors", "Racing", "Independiente", "Vélez"], fallbacks: ["Adrián Martínez", "Miguel Borja", "Franco Jara", "Gonzalo Montiel"] },
 ] as const;
+
+/** Clubs that are still competing in this simulation. */
+export const ACTIVE_CLUBS: string[] = [...LEAGUES.flatMap((league) => [...league.clubs]), ...CHAMPIONS_CLUBS, ...LIBERTADORES_CLUBS];
 
 const LEGEND_EXTERNAL_HONOURS = [
   { profileId: "messi", year: 2023, club: "Inter Miami", label: "Leagues Cup" },

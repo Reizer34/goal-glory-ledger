@@ -1,39 +1,8 @@
 // Rankings and club stints. Pure helpers: they only read what the history already computed.
 import { buildTeamHonours, type TeamHonours } from "./career-team-honours";
-import { CLUB_TITLE_TOTALS_2018, canonicalClubKey } from "./career-history-data";
+import { BASELINE_CLUB_NAMES, canonicalClubKey } from "./career-history-data";
 import { TROPHIES, type SeasonRow } from "./careers";
 import type { WorldEvent } from "./career-simulation";
-
-/** Display names for the clubs that have a 2018 baseline. */
-const BASELINE_CLUB_NAMES: Record<string, string> = {
-  arsenal: "Arsenal", bayernmunich: "Bayern Múnich", chelsea: "Chelsea", colocolo: "Colo Colo",
-  juventus: "Juventus", liverpool: "Liverpool", manchestercity: "Manchester City",
-  manchesterunited: "Manchester United", milan: "Milan", napoli: "Napoli", psg: "Paris Saint-Germain",
-  realmadrid: "Real Madrid", roma: "Roma", barcelona: "Barcelona", atleticodemadrid: "Atlético de Madrid",
-  borussiadortmund: "Borussia Dortmund", inter: "Inter", tottenham: "Tottenham", newcastle: "Newcastle",
-  crystalpalace: "Crystal Palace", leicestercity: "Leicester City", bayerleverkusen: "Bayer Leverkusen",
-  eintrachtfrankfurt: "Eintracht Frankfurt", rbleipzig: "RB Leipzig", sevilla: "Sevilla",
-  villarreal: "Villarreal", lazio: "Lazio", atalanta: "Atalanta", bologna: "Bologna", lille: "Lille",
-  rennes: "Rennes", nantes: "Nantes", toulouse: "Toulouse", olympiquedemarsella: "Olympique de Marsella",
-  monaco: "Mónaco", flamengo: "Flamengo", palmeiras: "Palmeiras", riverplate: "River Plate",
-  bocajuniors: "Boca Juniors", nacional: "Nacional", racing: "Racing", udeconcepcion: "U. de Concepción",
-};
-
-/**
- * Champions League and Libertadores winners up to 2018 that have no full baseline.
- * Used only so both all-time tables are correct.
- */
-const EXTRA_CONTINENTAL: Record<string, Record<string, number>> = {
-  champions: {
-    Ajax: 4, Benfica: 2, "Nottingham Forest": 2, Porto: 2, Celtic: 1, Hamburgo: 1,
-    "Steaua Bucarest": 1, Feyenoord: 1, "Aston Villa": 1, "PSV Eindhoven": 1, "Estrella Roja": 1,
-  },
-  libertadores: {
-    Independiente: 7, "Peñarol": 5, Estudiantes: 4, Olimpia: 3, "São Paulo": 3, Santos: 3, "Grêmio": 3,
-    Cruzeiro: 2, Internacional: 2, "Atlético Nacional": 2, "Argentinos Juniors": 1, "Vélez": 1,
-    Vasco: 1, "Once Caldas": 1, "LDU Quito": 1, Corinthians: 1, "Atlético Mineiro": 1, "San Lorenzo": 1,
-  },
-};
 
 export function allTeamHonours(
   newsEvents: Map<number, WorldEvent[]>, playerClubs: string[], countries: string[],
@@ -76,13 +45,6 @@ export function clubRanking(
       ? team.totalTitles
       : team.honours.find((h) => h.trophyKey === trophyKey)?.total ?? 0;
     table.set(team.id, { name: team.name, value, mine: team.id === myKey });
-  }
-  for (const [name, base] of Object.entries(EXTRA_CONTINENTAL[trophyKey] ?? {})) {
-    const key = canonicalClubKey(name);
-    const current = table.get(key);
-    // Clubs with a full baseline already include this number.
-    if (CLUB_TITLE_TOTALS_2018[key]?.[trophyKey]) continue;
-    table.set(key, { name: current?.name ?? name, value: (current?.value ?? 0) + base, mine: key === myKey });
   }
   if (myKey && myClub && !table.has(myKey)) table.set(myKey, { name: myClub, value: 0, mine: true });
   return topTen([...table.values()]);

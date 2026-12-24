@@ -26,6 +26,10 @@ export function CareerTeams({ career, worldYear }: { career: CareerRow; worldYea
   );
   const query = normalizeHistoricalName(search);
   const match = (team: { name: string }) => normalizeHistoricalName(team.name).includes(query);
+  const myClubs = new Set(mine.map((club) => club.key));
+  const clubs = query
+    ? honours.clubs.filter(match)
+    : honours.clubs.filter((team, index) => index < 30 || myClubs.has(team.id));
 
   return (
     <div className="grid gap-8">
@@ -61,7 +65,7 @@ export function CareerTeams({ career, worldYear }: { career: CareerRow; worldYea
 
       <section className="grid gap-3">
         <h3 className="font-display text-2xl">Palmarés de cada equipo</h3>
-        <p className="text-sm text-muted-foreground">Base real hasta 2018 más todo lo ganado desde 2019.</p>
+        <p className="text-sm text-muted-foreground">Base real hasta 2018 más todo lo ganado desde 2019. Se muestran los 30 clubes con más títulos y los tuyos; usa el buscador para ver cualquier otro.</p>
         <input
           type="search"
           value={search}
@@ -70,7 +74,7 @@ export function CareerTeams({ career, worldYear }: { career: CareerRow; worldYea
           aria-label="Buscar equipo o selección"
           className="w-full max-w-sm rounded-md border border-border bg-card px-3 py-2 text-sm"
         />
-        <TeamHonoursGrid clubs={honours.clubs.filter(match)} countries={honours.countries.filter(match)} />
+        <TeamHonoursGrid clubs={clubs} countries={honours.countries.filter(match)} />
       </section>
     </div>
   );

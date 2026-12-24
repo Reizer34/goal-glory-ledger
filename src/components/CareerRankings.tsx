@@ -1,10 +1,12 @@
 import { useMemo, useState } from "react";
 
+import { CareerPowerRanking } from "@/components/CareerPowerRanking";
 import { buildCareerHistory } from "@/lib/career-history";
 import { nationalTeamDisplayName, normalizeHistoricalName } from "@/lib/career-history-data";
 import {
   CLUB_RANKING_OPTIONS, allTeamHonours, clubRanking, topTen, type RankEntry, type RankedEntry,
 } from "@/lib/career-rankings";
+import { POWER_RANKING_START } from "@/lib/career-power-ranking";
 import { rivalsAsOf } from "@/lib/career-records";
 import type { RivalSummary } from "@/lib/career-simulation";
 import { buildSeasonRows, type SeasonRow } from "@/lib/careers";
@@ -73,19 +75,28 @@ const COUNTRY_OPTIONS = [
   { key: "eurocopa", label: "Eurocopa" },
 ];
 
-type Scope = "clubes" | "selecciones" | "jugadores";
+type Scope = "general" | "clubes" | "selecciones" | "jugadores";
+const SCOPE_LABELS: Record<Scope, string> = {
+  general: "Ranking general", clubes: "Clubes", selecciones: "Selecciones", jugadores: "Jugadores",
+};
 
 export function CareerRankings({ career, worldYear }: { career: CareerRow; worldYear: number | null }) {
   const playerName = career.player_name ?? career.name;
-  const [scope, setScope] = useState<Scope>("clubes");
+  const [scope, setScope] = useState<Scope>("general");
   const [picked, setPicked] = useState<Record<Scope, string>>({
-    clubes: "champions", selecciones: "mundial", jugadores: "goals_total",
+    general: "", clubes: "champions", selecciones: "mundial", jugadores: "goals_total",
   });
   const history = useMemo(
     () => buildCareerHistory(career.career_seasons, career.nationality, playerName, worldYear, { seed: career.id, retiredYear: career.retired_year }),
     [career.career_seasons, career.nationality, career.id, career.retired_year, playerName, worldYear],
   );
-  const rows = buildSeasonRows(career.career_seasons);
+  // The general ranking starts in 2026, even if the career has not reached that year yet.
+  const generalYear = Math.max(POWER_RANKING_START, worldYear ?? POWER_RANKING_START);
+  const generalHistory = useMemo(
+    () => buildCareerHistory(career.career_seasons, career.nationality, playerName, generalYear, { seed: career.id, retiredYear: career.retired_year }),
+    [career.career_seasons, career.nationality, career.id, career.retired_year, playerName, generalYear],
+  );
+  const rows = useMemo(() => buildSeasonRows(career.career_seasons), [career.career_seasons]);
   const myClub = [...rows].reverse().find((r) => r.club?.trim())?.club?.trim() ?? null;
   const myCountry = career.nationality ? nationalTeamDisplayName(career.nationality) : null;
   const honours = allTeamHonours(history.newsEvents, myClub ? [myClub] : [], myCountry ? [myCountry] : []);
@@ -118,27 +129,38 @@ export function CareerRankings({ career, worldYear }: { career: CareerRow; world
   return (
     <div className="grid gap-6">
       <div className="flex flex-wrap items-center gap-3">
-        {(["clubes", "selecciones", "jugadores"] as const).map((item) => (
+        {(["general", "clubes", "selecciones", "jugadores"] as const).map((item) => (
           <button
             key={item}
             type="button"
             aria-pressed={scope === item}
             onClick={() => setScope(item)}
-            className={`rounded-md border px-3 py-1.5 text-sm capitalize ${scope === item ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground"}`}
+            className={`rounded-md border px-3 py-1.5 text-sm ${scope === item ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground"}`}
           >
-            {item}
+            {SCOPE_LABELS[item]}
           </button>
         ))}
-        <select
+        {scope !== "general" && <select
           value={key}
           onChange={(e) => setPicked({ ...picked, [scope]: e.target.value })}
           aria-label="Categoría del ranking"
           className="rounded-md border border-border bg-card px-3 py-1.5 text-sm"
         >
           {options.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
-        </select>
+        </select>}
       </div>
 
+      {scope === "general" ? (
+        <CareerPowerRanking
+          newsEvents={generalHistory.newsEvents}
+          rivals={generalHistory.rivals}
+          rows={rows}
+          myClub={myClub}
+          myCountry={myCountry}
+          seed={career.id}
+          lastYear={generalHistory.horizonYear}
+        />
+      ) : (<>
       <div className="overflow-x-auto rounded-lg border border-border">
         <table className="w-full text-sm">
           <thead className="bg-secondary/60">
@@ -166,11 +188,12 @@ export function CareerRankings({ career, worldYear }: { career: CareerRow; world
       </div>
       <p className="text-xs text-muted-foreground">
         {scope === "clubes"
-          ? "Champions y Libertadores incluyen todos los campeones hasta 2018. En otros torneos solo aparecen los clubes registrados en la app."
+          ? "Campeones reales hasta 2018 más lo ganado desde 2019."
           : scope === "selecciones"
             ? "Base real hasta 2018 más lo ganado desde 2019."
             : "Compara tu jugador con los jugadores de esta carrera y algunas marcas históricas. Tu jugador suma solo sus temporadas guardadas."}
       </p>
+      </>)}
 
       {scope === "jugadores" && (
         <section aria-labelledby="records-title">
