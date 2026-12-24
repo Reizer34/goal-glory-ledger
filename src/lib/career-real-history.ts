@@ -49,3 +49,28 @@ export const VERIFIED_2026_SCORERS: Record<string, string> = {
   goleador_premier: "Erling Haaland", goleador_laliga: "Kylian Mbappé",
   goleador_bundesliga: "Harry Kane", goleador_ligue_1: "Esteban Lepaul",
 };
+
+/**
+ * Real goals by calendar year for the two players chasing 1,000.
+ * Totals at the end of 2018: Cristiano 672 (587 club + 85 selección), Messi 638 (573 + 65).
+ * End of 2026: Cristiano 992 (846 + 146), Messi 937 (811 + 126).
+ */
+export const REAL_CLUB_GOALS: Record<string, Record<number, number>> = {
+  cristiano: { 2019: 25, 2020: 41, 2021: 34, 2022: 13, 2023: 44, 2024: 36, 2025: 33, 2026: 33 },
+  messi: { 2019: 45, 2020: 26, 2021: 34, 2022: 17, 2023: 20, 2024: 23, 2025: 43, 2026: 30 },
+};
+
+/** Every national-team goal of the year (World Cup and Copa América included). */
+export const REAL_NATIONAL_GOALS: Record<string, Record<number, number>> = {
+  cristiano: { 2019: 14, 2020: 3, 2021: 13, 2022: 3, 2023: 10, 2024: 7, 2025: 8, 2026: 3 },
+  messi: { 2019: 5, 2020: 1, 2021: 9, 2022: 18, 2023: 8, 2024: 6, 2025: 3, 2026: 11 },
+};
+
+/** Projection (not real data): club goals after 2026, enough for both to pass 1,000. */
+export const PROJECTED_CLUB_GOALS: Record<string, Record<number, number>> = {
+  cristiano: { 2027: 24 },
+  messi: { 2027: 33, 2028: 31 },
+};
+
+/** Both retired from international football in 2026. */
+export const INTERNATIONAL_LAST_YEAR: Record<string, number> = { cristiano: 2026, messi: 2026 };

@@ -6,8 +6,11 @@ import { toast } from "sonner";
 
 import { CareerFormDialog } from "@/components/CareerFormDialog";
 import { CareerHistory } from "@/components/CareerHistory";
+import { CareerPlayers } from "@/components/CareerPlayers";
+import { CareerRankings } from "@/components/CareerRankings";
 import { CareerRetirement } from "@/components/CareerRetirement";
 import { CareerSpectator } from "@/components/CareerSpectator";
+import { CareerTeams } from "@/components/CareerTeams";
 import { CareerSeasonDialog } from "@/components/CareerSeasonDialog";
 import { ConfirmDelete } from "@/components/ConfirmDelete";
 import { Badge } from "@/components/ui/badge";
@@ -227,82 +230,111 @@ function CareerPage() {
         )}
       </header>
 
-      <div className="mt-6 flex items-center gap-3">
-        <Progress value={(allRows.length / MAX_SEASONS) * 100} className="h-1.5 max-w-xs" />
-        <span className="eyebrow text-muted-foreground">
-          {allRows.length} de {MAX_SEASONS} temporadas
-        </span>
-      </div>
-
-      {isAdmin ? (
-        <CareerRetirement career={career} onChanged={refresh} />
-      ) : (
-        retired && <p className="mt-6 eyebrow text-primary">Retirado en {career.retired_year}</p>
-      )}
-
-      {maxNum > 1 && (
-        <div className={`mt-6 rounded-lg border p-4 ${rewound ? "border-primary/60 bg-primary/5" : "border-border bg-card"}`}>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="eyebrow text-[0.65rem] text-muted-foreground">
-              Ver la carrera hasta la temporada <span className="stat-num text-base text-primary">T{limit}</span>
-              {rewound && ` · ocultas las siguientes ${maxNum - limit}`}
-            </p>
-            {rewound && (
-              <Button variant="outline" size="sm" onClick={() => setUpTo(null)}>
-                Ver todo
-              </Button>
-            )}
-          </div>
-          <div className="mt-4 flex items-center gap-3">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={limit <= 1}
-            onClick={() => setUpTo(Math.max(1, limit - 1))}
-          >
-            <ChevronLeft /> Anterior
+      {rewound && (
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary/60 bg-primary/5 px-4 py-2">
+          <p className="text-sm text-muted-foreground">
+            Todas las pestañas muestran la carrera hasta la temporada <span className="stat-num text-primary">T{limit}</span>
+          </p>
+          <Button variant="outline" size="sm" onClick={() => setUpTo(null)}>
+            Ver todo
           </Button>
-          <Slider
-            className="flex-1"
-            min={1}
-            max={maxNum}
-            step={1}
-            value={[limit]}
-            onValueChange={(v) => setUpTo(v[0] ?? null)}
-            aria-label="Retroceder hasta la temporada"
-          />
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={limit >= maxNum}
-            onClick={() => setUpTo(limit + 1 >= maxNum ? null : limit + 1)}
-          >
-            Siguiente <ChevronRight />
-          </Button>
-          </div>
         </div>
       )}
 
-      <dl className="mt-6 grid grid-cols-3 gap-px overflow-hidden rounded-lg border border-border bg-border md:grid-cols-6">
-        {summary.map((s) => (
-          <div key={s.label} className="bg-card px-3 py-5 text-center">
-            <dd className={`stat-num text-4xl md:text-5xl ${s.gold && s.value > 0 ? "text-gold" : ""}`}>{s.value}</dd>
-            <dt className="eyebrow mt-1 text-[0.65rem] text-muted-foreground">{s.label}</dt>
-          </div>
-        ))}
-      </dl>
-
-      <Tabs defaultValue="historia" className="mt-10">
+      <Tabs defaultValue="resumen" className="mt-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <TabsList>
+          <TabsList className="h-auto flex-wrap justify-start">
+            <TabsTrigger value="resumen">Resumen</TabsTrigger>
             <TabsTrigger value="historia">Historia</TabsTrigger>
             <TabsTrigger value="club">Temporadas</TabsTrigger>
             <TabsTrigger value="seleccion">Selección</TabsTrigger>
+            <TabsTrigger value="equipos">Equipos</TabsTrigger>
+            <TabsTrigger value="jugadores">Jugadores</TabsTrigger>
             <TabsTrigger value="vitrina">Vitrina</TabsTrigger>
+            <TabsTrigger value="rankings">Rankings</TabsTrigger>
             {retired && <TabsTrigger value="espectador">Modo Espectador</TabsTrigger>}
           </TabsList>
           {addButton}
         </div>
+
+        <TabsContent value="resumen" className="mt-6">
+          <div className="mt-6 flex items-center gap-3">
+            <Progress value={(allRows.length / MAX_SEASONS) * 100} className="h-1.5 max-w-xs" />
+            <span className="eyebrow text-muted-foreground">
+              {allRows.length} de {MAX_SEASONS} temporadas
+            </span>
+          </div>
+
+          {isAdmin ? (
+            <CareerRetirement career={career} onChanged={refresh} />
+          ) : (
+            retired && <p className="mt-6 eyebrow text-primary">Retirado en {career.retired_year}</p>
+          )}
+
+          {maxNum > 1 && (
+            <div className={`mt-6 rounded-lg border p-4 ${rewound ? "border-primary/60 bg-primary/5" : "border-border bg-card"}`}>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="eyebrow text-[0.65rem] text-muted-foreground">
+                  Ver la carrera hasta la temporada <span className="stat-num text-base text-primary">T{limit}</span>
+                  {rewound && ` · ocultas las siguientes ${maxNum - limit}`}
+                </p>
+                {rewound && (
+                  <Button variant="outline" size="sm" onClick={() => setUpTo(null)}>
+                    Ver todo
+                  </Button>
+                )}
+              </div>
+              <div className="mt-4 flex items-center gap-3">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={limit <= 1}
+                onClick={() => setUpTo(Math.max(1, limit - 1))}
+              >
+                <ChevronLeft /> Anterior
+              </Button>
+              <Slider
+                className="flex-1"
+                min={1}
+                max={maxNum}
+                step={1}
+                value={[limit]}
+                onValueChange={(v) => setUpTo(v[0] ?? null)}
+                aria-label="Retroceder hasta la temporada"
+              />
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={limit >= maxNum}
+                onClick={() => setUpTo(limit + 1 >= maxNum ? null : limit + 1)}
+              >
+                Siguiente <ChevronRight />
+              </Button>
+              </div>
+            </div>
+          )}
+
+          <dl className="mt-6 grid grid-cols-3 gap-px overflow-hidden rounded-lg border border-border bg-border md:grid-cols-6">
+            {summary.map((s) => (
+              <div key={s.label} className="bg-card px-3 py-5 text-center">
+                <dd className={`stat-num text-4xl md:text-5xl ${s.gold && s.value > 0 ? "text-gold" : ""}`}>{s.value}</dd>
+                <dt className="eyebrow mt-1 text-[0.65rem] text-muted-foreground">{s.label}</dt>
+              </div>
+            ))}
+          </dl>
+        </TabsContent>
+
+        <TabsContent value="equipos" className="mt-6">
+          <CareerTeams career={{ ...career, career_seasons: viewSeasons }} worldYear={rewound ? null : career.world_year} />
+        </TabsContent>
+
+        <TabsContent value="jugadores" className="mt-6">
+          <CareerPlayers career={{ ...career, career_seasons: viewSeasons }} worldYear={rewound ? null : career.world_year} />
+        </TabsContent>
+
+        <TabsContent value="rankings" className="mt-6">
+          <CareerRankings career={{ ...career, career_seasons: viewSeasons }} worldYear={rewound ? null : career.world_year} />
+        </TabsContent>
 
         <TabsContent value="historia" className="mt-6">
           <CareerHistory

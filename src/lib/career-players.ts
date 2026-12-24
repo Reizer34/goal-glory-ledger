@@ -1,5 +1,6 @@
 // Age curves, player level, simulated seasons and future generations.
 // Everything is deterministic: the same player and year always give the same result.
+import { PROJECTED_CLUB_GOALS, REAL_CLUB_GOALS } from "./career-real-history";
 
 /** Stable pseudo-random number in [0, 1) from a text seed. */
 export function seeded(seed: string): number {
@@ -42,7 +43,7 @@ const TALENT: Record<string, Talent> = {
   haaland: t(95, 46, 7), lamine: t(96, 27, 23), bellingham: t(92, 20, 12), pedri: t(90, 7, 12),
   rodri: t(91, 7, 8), vinicius: t(92, 24, 14), wirtz: t(89, 17, 17), endrick: t(87, 27, 6),
   estevao: t(89, 21, 14), arda: t(86, 13, 13), cubarsi: t(87, 2, 3), musiala: t(91, 20, 13),
-  palmer: t(89, 23, 14), saka: t(90, 19, 15), cr7junior: t(78, 17, 7), messijunior: t(77, 11, 11),
+  palmer: t(89, 23, 14), saka: t(90, 19, 15), cr7junior: t(88, 31, 10), messijunior: t(77, 11, 11),
   mateomessi: t(75, 13, 9), ciromessi: t(74, 12, 8), tashi: t(84, 25, 9), amani: t(86, 27, 10),
 };
 
@@ -133,7 +134,8 @@ export function simulateSeason(id: string, birthYear: number, year: number, club
     year,
     age,
     club,
-    goals: Math.round(talent.goals * factor * (0.82 + seeded(`${id}-${year}-g`) * 0.32)),
+    goals: REAL_CLUB_GOALS[id]?.[year] ?? PROJECTED_CLUB_GOALS[id]?.[year]
+      ?? Math.round(talent.goals * factor * (0.82 + seeded(`${id}-${year}-g`) * 0.32)),
     assists: Math.round(talent.assists * factor * (0.82 + seeded(`${id}-${year}-a`) * 0.32)),
   };
 }

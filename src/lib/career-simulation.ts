@@ -2,7 +2,7 @@ import { VETERAN_DEBUTS, VETERAN_HONOURS } from "./career-veteran-honours";
 import { TROPHIES, type SeasonRow } from "./careers";
 import { canonicalClubKey, nationalTeamDisplayName, normalizeHistoricalName } from "./career-history-data";
 import {
-  COPA_AMERICA_GOALS_2018, COPA_AMERICA_GOALS_BY_YEAR, REAL_DATA_END_YEAR, USE_CUSTOM_2026_RESULTS,
+  COPA_AMERICA_GOALS_2018, COPA_AMERICA_GOALS_BY_YEAR, INTERNATIONAL_LAST_YEAR, REAL_DATA_END_YEAR, REAL_NATIONAL_GOALS, USE_CUSTOM_2026_RESULTS,
   VERIFIED_2026_AWARDS, VERIFIED_2026_COMPETITIONS, VERIFIED_2026_SCORERS,
   WORLD_CUP_GOALS_2018, WORLD_CUP_GOALS_BY_YEAR,
 } from "./career-real-history";
@@ -58,6 +58,8 @@ export interface RivalSummary {
   seasons: PlayerSeason[];
   worldCupGoalsByYear: Record<number, number>;
   copaAmericaGoalsByYear: Record<number, number>;
+  /** National-team goals outside the World Cup and Copa América (real data only). */
+  otherNationalGoalsByYear: Record<number, number>;
   honours: { label: string; years: number[] }[];
 }
 
@@ -319,16 +321,16 @@ const RIVAL_PROFILES: RivalProfile[] = [
     debutYear: 2019, lastYear: 2028, futureStart: 2030, transferOffset: 0,
     baseBallons: MESSI_BALLONS_BEFORE_2019,
     baseGoldenShoes: MESSI_GOLDEN_SHOES_BEFORE_2019,
-    baseWorldCups: [], baseChampions: [2006, 2009, 2011, 2015], baseTotalGoals: 640,
+    baseWorldCups: [], baseChampions: [2006, 2009, 2011, 2015], baseTotalGoals: 638,
     stints: [{ start: 2018, club: "Barcelona" }, { start: 2021, club: "Paris Saint-Germain" }, { start: 2023, club: "Inter Miami" }],
     fallbackClubs: ["Inter Miami", "Barcelona"],
   },
   {
     id: "cristiano", name: "Cristiano Ronaldo", nationality: "Portugal", birthYear: 1985,
-    debutYear: 2019, lastYear: 2026, futureStart: 2030, transferOffset: 1,
+    debutYear: 2019, lastYear: 2027, futureStart: 2030, transferOffset: 1,
     baseBallons: [2008, 2013, 2014, 2016, 2017],
     baseGoldenShoes: [2008, 2011, 2014, 2015],
-    baseWorldCups: [], baseChampions: [2008, 2014, 2016, 2017, 2018], baseTotalGoals: 670,
+    baseWorldCups: [], baseChampions: [2008, 2014, 2016, 2017, 2018], baseTotalGoals: 672,
     stints: [{ start: 2018, club: "Juventus" }, { start: 2021, club: "Manchester United" }, { start: 2023, club: "Al Nassr" }],
     fallbackClubs: ["Al Nassr", "Sporting CP"],
   },
@@ -465,9 +467,13 @@ function clubStarPower(club: string, year: number): number {
   ).reduce((sum, profile) => sum + (year <= REAL_DATA_END_YEAR ? 1 : Math.max(0, formRating(profile.id, profile.birthYear, year) - 60) / 30), 0);
 }
 
+function playsForCountry(id: string, year: number): boolean {
+  return year <= (INTERNATIONAL_LAST_YEAR[id] ?? Infinity);
+}
+
 function countryStarPower(country: string, year: number): number {
   return RIVAL_PROFILES.filter((profile) =>
-    STAR_PROFILE_IDS.has(profile.id) && profile.nationality === country && profileClub(profile, year),
+    STAR_PROFILE_IDS.has(profile.id) && profile.nationality === country && profileClub(profile, year) && playsForCountry(profile.id, year),
   ).reduce((sum, profile) => sum + (year <= REAL_DATA_END_YEAR ? 1 : Math.max(0, formRating(profile.id, profile.birthYear, year) - 60) / 30), 0);
 }
 
@@ -908,7 +914,7 @@ export function buildCareerSimulation(
         if (realCopa) copa[year] = realCopa;
         continue;
       }
-      if (!active || nonScorers.has(profile.id)) continue;
+      if (!active || nonScorers.has(profile.id) || !playsForCountry(profile.id, year)) continue;
       if (worldCupWinners.has(year) && worldCupNations.has(profile.nationality)) {
         worldCup[year] = tournamentGoalsFor(profile.id, profile.birthYear, year, 7, worldCupWinners.get(year) === profile.nationality);
       }
@@ -960,11 +966,30 @@ export function buildCareerSimulation(
     }
     const worldCupByYear = worldCupGoals.get(profile.id) ?? {};
     const copaByYear = copaGoals.get(profile.id) ?? {};
+    const otherByYear: Record<number, number> = {};
+    for (const season of seasons) {
+      const national = REAL_NATIONAL_GOALS[profile.id]?.[season.year];
+      if (national !== undefined) {
+        otherByYear[season.year] = national - (worldCupByYear[season.year] ?? 0) - (copaByYear[season.year] ?? 0);
+      }
+    }
     // Career totals only when the whole career is covered (known base, or debut from 2019).
     const goalBase = profile.baseTotalGoals ?? (profile.debutYear >= 2019 ? 0 : null);
     const totalGoals = goalBase === null
       ? null
-      : goalBase + seasons.reduce((sum, season) => sum + season.goals, 0) + sumValues(worldCupByYear) + sumValues(copaByYear);
+      : goalBase + seasons.reduce((sum, season) => sum + season.goals, 0) + sumValues(worldCupByYear) + sumValues(copaByYear) + sumValues(otherByYear);
+
+    let running = goalBase ?? 0;
+    for (const season of seasons) {
+      const before = running;
+      running += season.goals + (worldCupByYear[season.year] ?? 0) + (copaByYear[season.year] ?? 0) + (otherByYear[season.year] ?? 0);
+      if (goalBase !== null && before < 1000 && running >= 1000) {
+        addToMap(rivalEvents, season.year, {
+          id: `${profile.id}-mil-${season.year}`, rival: profile.name, trophyKey: "hito",
+          text: `${profile.name} alcanzó los 1.000 goles oficiales en ${season.year}.`,
+        });
+      }
+    }
 
     const ballonYears = profile.id === "messi"
       ? [...profile.baseBallons, ...messiBallons.years]
@@ -978,14 +1003,14 @@ export function buildCareerSimulation(
     ];
     const worldCupYears = profile.id === "messi"
       ? messiWorldCupYear === null ? [] : [messiWorldCupYear]
-      : [...profile.baseWorldCups, ...[...worldCupWinners].filter(([year, winner]) => winner === profile.nationality && profileClub(profile, year)).map(([year]) => year)];
+      : [...profile.baseWorldCups, ...[...worldCupWinners].filter(([year, winner]) => winner === profile.nationality && profileClub(profile, year) && playsForCountry(profile.id, year)).map(([year]) => year)];
 
     const honours = TROPHIES.filter((trophy) => !trophy.hidden && !["balon_oro", "botin_oro_europeo", "mundial", "champions", "bota_oro"].includes(trophy.key)).flatMap((trophy) => {
       const years = [...newsEvents].filter(([year, events]) => events.some((event) =>
         event.trophyKey === trophy.key && (
           event.winner === profile.name ||
           (trophy.group === "club" && normalizeHistoricalName(event.winner ?? "") === normalizeHistoricalName(profileClub(profile, year) ?? "")) ||
-          (trophy.group === "seleccion" && event.winner === profile.nationality && profileClub(profile, year))
+          (trophy.group === "seleccion" && event.winner === profile.nationality && profileClub(profile, year) && playsForCountry(profile.id, year))
         ),
       )).map(([year]) => year);
       return years.length > 0 ? [{ label: trophy.label, years }] : [];
@@ -1030,6 +1055,7 @@ export function buildCareerSimulation(
       seasons,
       worldCupGoalsByYear: worldCupByYear,
       copaAmericaGoalsByYear: copaByYear,
+      otherNationalGoalsByYear: otherByYear,
       champions: new Set(championsYears).size,
       championsYears: [...new Set(championsYears)].sort((a, b) => a - b),
       clubs,

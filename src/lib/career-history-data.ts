@@ -176,7 +176,7 @@ export const CLUB_TITLE_TOTALS_2018: Record<string, Record<string, number>> = {
   palmeiras: { brasileirao: 10, copa_brasil: 3, libertadores: 1 },
   riverplate: {
     liga_argentina: 36, copa_argentina: 3, supercopa_argentina: 1,
-    libertadores: 3, sudamericana: 1, recopa_sudamericana: 2,
+    libertadores: 4, sudamericana: 1, recopa_sudamericana: 2,
     supercopa_libertadores: 1, intercontinental: 1,
   },
   bocajuniors: {
@@ -192,7 +192,7 @@ export const CLUB_TITLE_TOTALS_2018: Record<string, Record<string, number>> = {
 
 export const NATIONAL_TEAM_TITLE_TOTALS_2018: Record<string, Record<string, number>> = {
   argentina: { mundial: 2, copa_america: 14, copa_confederaciones: 1, finalissima: 1, oro_olimpico: 2 },
-  brasil: { mundial: 5, copa_america: 9, copa_confederaciones: 4, oro_olimpico: 1 },
+  brasil: { mundial: 5, copa_america: 8, copa_confederaciones: 4, oro_olimpico: 1 },
   uruguay: { mundial: 2, copa_america: 15, oro_olimpico: 2 },
   colombia: { copa_america: 1 },
   chile: { copa_america: 2 },
@@ -200,8 +200,14 @@ export const NATIONAL_TEAM_TITLE_TOTALS_2018: Record<string, Record<string, numb
   francia: { mundial: 2, eurocopa: 2, copa_confederaciones: 2, oro_olimpico: 1 },
   alemania: { mundial: 4, eurocopa: 3, copa_confederaciones: 1 },
   inglaterra: { mundial: 1 },
-  italia: { mundial: 4, eurocopa: 2, oro_olimpico: 1 },
+  italia: { mundial: 4, eurocopa: 1, oro_olimpico: 1 },
   portugal: { eurocopa: 1 },
+  paraguay: { copa_america: 2 },
+  peru: { copa_america: 2 },
+  bolivia: { copa_america: 1 },
+  paisesbajos: { eurocopa: 1 },
+  dinamarca: { eurocopa: 1 },
+  grecia: { eurocopa: 1 },
 };
 
 export function nationalTeamDisplayName(nationality: string): string {

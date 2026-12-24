@@ -93,7 +93,7 @@ export function rivalsAsOf(rivals: RivalSummary[], year: number): RivalSummary[]
       copaAmericaGoals: rival.copaAmericaGoals - later(rival.copaAmericaGoalsByYear),
       totalGoals: rival.totalGoals === null
         ? null
-        : rival.totalGoals - laterSeasonGoals - later(rival.worldCupGoalsByYear) - later(rival.copaAmericaGoalsByYear),
+        : rival.totalGoals - laterSeasonGoals - later(rival.worldCupGoalsByYear) - later(rival.copaAmericaGoalsByYear) - later(rival.otherNationalGoalsByYear),
     };
   });
 }
