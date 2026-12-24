@@ -129,7 +129,9 @@ export type Database = {
           owner_id: string
           player_name: string | null
           prologue: string | null
+          retired_year: number | null
           updated_at: string
+          world_year: number | null
         }
         ComputedFields: never
         Insert: {
@@ -141,7 +143,9 @@ export type Database = {
           owner_id?: string
           player_name?: string | null
           prologue?: string | null
+          retired_year?: number | null
           updated_at?: string
+          world_year?: number | null
         }
         Update: {
           created_at?: string
@@ -152,7 +156,9 @@ export type Database = {
           owner_id?: string
           player_name?: string | null
           prologue?: string | null
+          retired_year?: number | null
           updated_at?: string
+          world_year?: number | null
         }
         Relationships: []
       }

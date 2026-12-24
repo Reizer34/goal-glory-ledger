@@ -68,6 +68,8 @@ export interface CareerRow {
   prologue: string | null;
   description: string | null;
   created_at: string;
+  retired_year: number | null;
+  world_year: number | null;
   career_seasons: import("./careers").CareerSeason[];
   career_history_events: import("./career-history").CareerHistoryEvent[];
 }
@@ -78,7 +80,7 @@ export const careersQuery = queryOptions({
     await supabase.auth.getSession();
     const { data, error } = await supabase
       .from("careers")
-      .select("id, owner_id, name, player_name, nationality, prologue, description, created_at, career_seasons(*), career_history_events(*)")
+      .select("id, owner_id, name, player_name, nationality, prologue, description, created_at, retired_year, world_year, career_seasons(*), career_history_events(*)")
       .order("created_at");
     if (error) throw error;
     return data as CareerRow[];
@@ -92,7 +94,7 @@ export const careerQuery = (id: string) =>
       await supabase.auth.getSession();
       const { data, error } = await supabase
         .from("careers")
-        .select("id, owner_id, name, player_name, nationality, prologue, description, created_at, career_seasons(*), career_history_events(*)")
+        .select("id, owner_id, name, player_name, nationality, prologue, description, created_at, retired_year, world_year, career_seasons(*), career_history_events(*)")
         .eq("id", id)
         .maybeSingle();
       if (error) throw error;

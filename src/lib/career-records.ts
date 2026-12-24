@@ -28,6 +28,8 @@ export function initialCareerRecords(): CareerRecord[] {
 /** Updates absolute historical benchmarks from saved player data and simulated rival totals. */
 export function advanceCareerRecords(
   records: CareerRecord[], rows: SeasonRow[], rivals: RivalSummary[], year: number, playerName: string,
+  /** false in spectator years, so "igualó el récord" is not repeated every year. */
+  playerPlayed = true,
 ): string[] {
   const news: string[] = [];
   for (const record of records) {
@@ -43,7 +45,7 @@ export function advanceCareerRecords(
               ? items.reduce((sum, row) => sum + (row.copa_america_goals ?? 0), 0)
               : items.reduce((sum, row) => sum + (row.trophyCounts[record.key] ?? 0), 0);
     const playerValue = valueForRows(rows);
-    if (playerValue === record.value && valueForRows(rows.slice(0, -1)) < record.value && record.holder !== playerName) {
+    if (playerPlayed && playerValue === record.value && valueForRows(rows.slice(0, -1)) < record.value && record.holder !== playerName) {
       news.push(`${playerName} igualó el récord de ${record.label}: ${record.value}, de ${record.holder}.`);
     }
     const candidates = [{ name: playerName, value: playerValue }];
@@ -54,7 +56,10 @@ export function advanceCareerRecords(
         : record.key === "mundial" ? rival.worldCups
         : record.key === "goals_total" ? rival.totalGoals
         : record.key === "world_cup_goals" ? rival.worldCupGoals
-        : record.key === "copa_america_goals" ? rival.copaAmericaGoals : 0;
+        : record.key === "copa_america_goals" ? rival.copaAmericaGoals
+        : record.key === "goals_season" ? Math.max(0, ...rival.seasons.map((season) => season.goals))
+        : record.key === "assists_season" ? Math.max(0, ...rival.seasons.map((season) => season.assists))
+        : 0;
       if (value !== null) candidates.push({ name: rival.name, value });
     }
     const best = candidates.sort((a, b) => b.value - a.value || (a.name === record.holder ? -1 : b.name === record.holder ? 1 : a.name.localeCompare(b.name)))[0];
@@ -67,4 +72,69 @@ export function advanceCareerRecords(
     record.year = year;
   }
   return news;
+}
+
+/** Rivals as they stood at the end of `year`, taken from a single simulation run. */
+export function rivalsAsOf(rivals: RivalSummary[], year: number): RivalSummary[] {
+  return rivals.filter((rival) => rival.debutYear <= year).map((rival) => {
+    const upTo = (years: number[]) => years.filter((y) => y <= year);
+    const later = (values: Record<number, number>) =>
+      Object.entries(values).reduce((sum, [y, goals]) => sum + (Number(y) > year ? goals : 0), 0);
+    const seasons = rival.seasons.filter((season) => season.year <= year);
+    const laterSeasonGoals = rival.seasons.reduce((sum, season) => sum + (season.year > year ? season.goals : 0), 0);
+    return {
+      ...rival,
+      seasons,
+      ballonDOr: upTo(rival.ballonYears).length,
+      goldenShoes: upTo(rival.goldenShoeYears).length,
+      champions: upTo(rival.championsYears).length,
+      worldCups: upTo(rival.worldCupYears).length,
+      worldCupGoals: rival.worldCupGoals - later(rival.worldCupGoalsByYear),
+      copaAmericaGoals: rival.copaAmericaGoals - later(rival.copaAmericaGoalsByYear),
+      totalGoals: rival.totalGoals === null
+        ? null
+        : rival.totalGoals - laterSeasonGoals - later(rival.worldCupGoalsByYear) - later(rival.copaAmericaGoalsByYear),
+    };
+  });
+}
+
+export interface RecordWatch {
+  key: string;
+  label: string;
+  playerValue: number;
+  rival: string;
+  rivalValue: number;
+  status: "superado" | "igualado" | "cerca";
+  /** Debuted from 2019 on. */
+  newcomer: boolean;
+}
+
+/** Who is approaching (80 %+), matching or beating the marks your player left. */
+export function watchPlayerRecords(rows: SeasonRow[], rivals: RivalSummary[]): RecordWatch[] {
+  const sum = (pick: (row: SeasonRow) => number) => rows.reduce((total, row) => total + pick(row), 0);
+  const trophy = (key: string) => sum((row) => row.trophyCounts[key] ?? 0);
+  const best = (values: number[]) => Math.max(0, ...values);
+  const marks: [string, string, number, (rival: RivalSummary) => number | null][] = [
+    ["goals_total", "Goles totales", sum((r) => r.goals + r.nt_goals), (r) => r.totalGoals],
+    ["goals_season", "Goles en una temporada (club)", best(rows.map((r) => r.goals)), (r) => best(r.seasons.map((s) => s.goals))],
+    ["assists_season", "Asistencias en una temporada (club)", best(rows.map((r) => r.assists)), (r) => best(r.seasons.map((s) => s.assists))],
+    ["balon_oro", "Balones de Oro", trophy("balon_oro"), (r) => r.ballonDOr],
+    ["botin_oro_europeo", "Botines de Oro europeos", trophy("botin_oro_europeo"), (r) => r.goldenShoes],
+    ["champions", "Champions League", trophy("champions"), (r) => r.champions],
+    ["mundial", "Mundiales", trophy("mundial"), (r) => r.worldCups],
+    ["world_cup_goals", "Goles en Mundiales", sum((r) => r.world_cup_goals ?? 0), (r) => r.worldCupGoals],
+    ["copa_america_goals", "Goles en Copa América", sum((r) => r.copa_america_goals ?? 0), (r) => r.copaAmericaGoals],
+  ];
+  return marks.flatMap(([key, label, playerValue, valueOf]) => {
+    if (playerValue <= 0) return [];
+    return rivals.flatMap((rival): RecordWatch[] => {
+      const rivalValue = valueOf(rival) ?? 0;
+      if (rivalValue < Math.max(1, Math.ceil(playerValue * 0.8))) return [];
+      return [{
+        key, label, playerValue, rival: rival.name, rivalValue,
+        status: rivalValue > playerValue ? "superado" : rivalValue === playerValue ? "igualado" : "cerca",
+        newcomer: rival.debutYear >= 2019,
+      }];
+    }).sort((a, b) => Number(b.newcomer) - Number(a.newcomer) || b.rivalValue - a.rivalValue).slice(0, 4);
+  });
 }

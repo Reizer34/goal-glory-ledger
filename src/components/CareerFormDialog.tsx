@@ -33,6 +33,7 @@ export function CareerFormDialog({
     nationality: string | null;
     prologue: string | null;
     description: string | null;
+    retired_year?: number | null;
   };
   trigger: ReactNode;
   onSaved?: (id: string) => void;
@@ -43,11 +44,12 @@ export function CareerFormDialog({
   const initial = {
     name: career?.name ?? "",
     player_name: career?.player_name ?? "",
-    nationality: career?.nationality ?? "Chile",
+    nationality: career ? (career.nationality ?? "") : "Chile",
     description: career?.description ?? "",
     prologue: career?.prologue ?? "",
   };
   const [f, setF] = useState(initial);
+  const locked = career?.retired_year != null;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -101,6 +103,7 @@ export function CareerFormDialog({
             <Label htmlFor="c-player">Jugador</Label>
             <Input
               id="c-player"
+              disabled={locked}
               value={f.player_name}
               onChange={(e) => setF((s) => ({ ...s, player_name: e.target.value }))}
               placeholder="Lamine Yamal"
@@ -110,6 +113,7 @@ export function CareerFormDialog({
             <Label htmlFor="c-nationality">Nacionalidad</Label>
             <Input
               id="c-nationality"
+              disabled={locked}
               value={f.nationality}
               onChange={(e) => setF((s) => ({ ...s, nationality: e.target.value }))}
               placeholder="Chile"

@@ -13,14 +13,27 @@ import { supabase } from "@/integrations/supabase/client";
 import { buildCareerHistory } from "@/lib/career-history";
 import type { CareerRow } from "@/lib/queries";
 
-export function CareerHistory({ career, isAdmin }: { career: CareerRow; isAdmin: boolean }) {
+export function CareerHistory({
+  career,
+  isAdmin,
+  worldYear = null,
+}: {
+  career: CareerRow;
+  isAdmin: boolean;
+  worldYear?: number | null;
+}) {
   const qc = useQueryClient();
   const history = buildCareerHistory(
     career.career_seasons,
     career.nationality,
     career.player_name ?? career.name,
+    worldYear,
   );
   const timeline = history.timeline;
+  // Keep the list readable: active players, plus retired ones who won something big.
+  const shownRivals = history.rivals
+    .filter((rival) => rival.lastYear >= history.horizonYear || rival.ballonDOr + rival.worldCups + rival.champions > 0)
+    .sort((a, b) => b.ballonDOr - a.ballonDOr || b.champions - a.champions || a.name.localeCompare(b.name));
   const moments = [...career.career_history_events].sort(
     (a, b) => a.year - b.year || a.created_at.localeCompare(b.created_at),
   );
@@ -175,13 +188,13 @@ export function CareerHistory({ career, isAdmin }: { career: CareerRow; isAdmin:
             <div>
               <h3 id="rivals-title" className="font-display text-2xl">Rivales y récords</h3>
               <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                Base real hasta 2018 · Palmarés de esta línea temporal. Los hijos de Messi y Cristiano y las nuevas promesas ficticias son proyecciones.
+                Base real hasta 2018 · Palmarés de esta línea temporal. Resultados reales hasta 2026. Lo posterior, los hijos de Messi y Cristiano y las promesas ficticias son simulación.
               </p>
             </div>
           </div>
           <section aria-labelledby="records-title" className="mt-5">
             <h4 id="records-title" className="font-display text-2xl">Récords</h4>
-            <p className="mt-1 text-xs text-muted-foreground">Base disponible al iniciar 2019: Bican, 805 goles; Messi, cinco Balones de Oro y cinco Botines; Gento, seis Champions. Cristiano y Messi parten con 670 y 640 goles y suman temporadas simuladas. Goles y asistencias por temporada: club; goles totales: club + selección. Mundiales y Copa América usan sus campos específicos.</p>
+            <p className="mt-1 text-xs text-muted-foreground">Base disponible al iniciar 2019: Bican, 805 goles; Messi, cinco Balones de Oro y cinco Botines; Gento, seis Champions. Cristiano y Messi parten con 670 y 640 goles y suman temporadas simuladas. Goles en Mundiales y Copa América: cifras reales por edición hasta 2026. Goles y asistencias por temporada: club; goles totales: club + selección. Mundiales y Copa América usan sus campos específicos.</p>
             <div className="mt-3 overflow-x-auto">
               <table className="w-full text-left text-sm">
                 <thead><tr className="border-b border-border"><th className="p-2">Récord</th><th className="p-2">Marca</th><th className="p-2">Poseedor</th><th className="p-2">Año de conquista</th></tr></thead>
@@ -199,9 +212,9 @@ export function CareerHistory({ career, isAdmin }: { career: CareerRow; isAdmin:
                 ))}
               </dl>
             </article>
-            {history.rivals.map((rival) => (
+            {shownRivals.map((rival) => (
               <article key={rival.id} className="rounded-md border border-border bg-secondary/20 p-4">
-                <h4 className="font-display text-xl text-gold">{rival.name}</h4>
+                <h4 className="font-display text-xl text-gold">{rival.name}{rival.fictional && <span className="ml-2 text-xs text-muted-foreground">ficticio</span>}</h4>
                 <p className="mt-1 text-xs text-primary">{rival.nationality} · Debut {rival.debutYear}</p>
                 <dl className="mt-3 grid grid-cols-2 gap-3">
                   <div>
@@ -228,7 +241,7 @@ export function CareerHistory({ career, isAdmin }: { career: CareerRow; isAdmin:
                   {rival.worldCupYears.length > 0 && ` · Mundial: ${rival.worldCupYears.join(" · ")}`}
                 </p>
                 {(rival.worldCupGoals > 0 || rival.copaAmericaGoals > 0) && <p className="mt-2 text-xs text-muted-foreground">Goles en Mundiales: {rival.worldCupGoals} · Copa América: {rival.copaAmericaGoals}</p>}
-                {rival.totalGoals !== null && <p className="mt-2 text-xs text-muted-foreground">Goles totales: {rival.totalGoals} · base real a 2018 + temporadas simuladas</p>}
+                {rival.totalGoals !== null && <p className="mt-2 text-xs text-muted-foreground">Goles totales: {rival.totalGoals} · temporadas de club simuladas desde 2019</p>}
                 <details open={timeline.length === 0} className="mt-3 text-xs text-muted-foreground">
                   <summary className="cursor-pointer text-primary">Trayectoria y minipalmarés</summary>
                   <p className="mt-2 leading-5">{rival.clubs.join(" → ") || "Sin temporadas activas"}</p>

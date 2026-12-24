@@ -9,6 +9,20 @@ export function normalizeHistoricalName(value: string): string {
     .replace(/[^a-z0-9]/g, "");
 }
 
+const CLUB_ALIASES: Record<string, string> = {
+  bayernmunchen: "bayernmunich",
+  parissaintgermain: "psg",
+  tottenhamhotspur: "tottenham",
+  newcastleunited: "newcastle",
+  intermilan: "inter",
+};
+
+/** One key per club, so "PSG" and "Paris Saint-Germain" are never counted as two teams. */
+export function canonicalClubKey(name: string): string {
+  const normalized = normalizeHistoricalName(name);
+  return CLUB_ALIASES[normalized] ?? normalized;
+}
+
 export const CLUB_TITLE_TOTALS_2018: Record<string, Record<string, number>> = {
   arsenal: {
     premier: 13,

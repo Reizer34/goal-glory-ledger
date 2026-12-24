@@ -1,9 +1,13 @@
 import { TROPHIES, buildSeasonRows, type CareerSeason, type SeasonRow } from "./careers";
-import { advanceCareerRecords, initialCareerRecords, type CareerRecord } from "./career-records";
+import {
+  advanceCareerRecords, initialCareerRecords, rivalsAsOf, watchPlayerRecords,
+  type CareerRecord, type RecordWatch,
+} from "./career-records";
 import { buildTeamHonours } from "./career-team-honours";
 import {
   CLUB_TITLE_TOTALS_2018,
   NATIONAL_TEAM_TITLE_TOTALS_2018,
+  canonicalClubKey,
   nationalTeamDisplayName,
   normalizeHistoricalName,
 } from "./career-history-data";
@@ -54,6 +58,11 @@ export interface CareerHistoryBuild {
   timeline: CareerTimelineSeason[];
   rivals: RivalSummary[];
   records: CareerRecord[];
+  /** Record news from years without your player (spectator mode). */
+  worldRecordNews: { year: number; text: string }[];
+  recordWatch: RecordWatch[];
+  newsEvents: Map<number, WorldEvent[]>;
+  horizonYear: number;
   teamHonours: ReturnType<typeof buildTeamHonours>;
 }
 
@@ -96,7 +105,7 @@ function numberedTitlesForRow(
 ): NumberedTitle[] {
   const numbered: NumberedTitle[] = [];
   const clubName = row.club?.trim();
-  const clubKey = clubName ? normalizeHistoricalName(clubName) : null;
+  const clubKey = clubName ? canonicalClubKey(clubName) : null;
   const knownClub = clubKey ? CLUB_TITLE_TOTALS_2018[clubKey] : undefined;
 
   for (const trophy of TROPHIES) {
@@ -133,12 +142,14 @@ export function buildCareerHistory(
   seasons: CareerSeason[],
   nationality: string | null,
   playerName = "Tu jugador",
+  worldYear: number | null = null,
 ): CareerHistoryBuild {
   const rows = buildSeasonRows(seasons);
   const simulation = buildCareerSimulation(
     rows.map((row) => ({ row, year: seasonStartYear(row.label) })),
     nationality,
     playerName,
+    { worldYear },
   );
   const seen = new Set<string>();
   const chilean = isChileanNationality(nationality);
@@ -150,7 +161,20 @@ export function buildCareerHistory(
   const clubTotals = new Map<string, Record<string, number>>();
   const timeline: CareerTimelineSeason[] = [];
   const records = initialCareerRecords();
-  const playedRows: SeasonRow[] = [];
+
+  // Records advance year by year, with or without your player on the pitch.
+  const rowYear = (row: SeasonRow) => seasonStartYear(row.label) ?? 2018 + row.season_number;
+  const alternate = rows.filter((row) => rowYear(row) >= ALTERNATE_TIMELINE_START_YEAR);
+  const horizon = Math.max(simulation.horizonYear, ...alternate.map(rowYear));
+  const milestonesByRow = new Map<string, string[]>();
+  const worldRecordNews: { year: number; text: string }[] = [];
+  for (let year = ALTERNATE_TIMELINE_START_YEAR; year <= horizon; year += 1) {
+    const soFar = alternate.filter((row) => rowYear(row) <= year);
+    const current = soFar.filter((row) => rowYear(row) === year).at(-1);
+    const news = advanceCareerRecords(records, soFar, rivalsAsOf(simulation.rivals, year), year, playerName, !!current);
+    if (current) milestonesByRow.set(current.id, news);
+    else worldRecordNews.push(...news.map((text) => ({ year, text })));
+  }
 
   for (const row of rows) {
     const milestones: CareerMilestone[] = [];
@@ -169,12 +193,7 @@ export function buildCareerHistory(
     if (year !== null && year < ALTERNATE_TIMELINE_START_YEAR) continue;
 
     const numberedTitles = numberedTitlesForRow(row, nationality, clubTotals, nationalTotals);
-    const recordMilestones: string[] = [];
-    playedRows.push(row);
-    {
-      const currentSimulation = buildCareerSimulation(playedRows.map((item) => ({ row: item, year: seasonStartYear(item.label) })), nationality, playerName);
-      recordMilestones.push(...advanceCareerRecords(records, playedRows, currentSimulation.rivals, year ?? 2018 + row.season_number, playerName));
-    }
+    const recordMilestones = milestonesByRow.get(row.id) ?? [];
 
     timeline.push({
       ...row,
@@ -191,7 +210,12 @@ export function buildCareerHistory(
     rows.map((row) => row.club?.trim() ?? "").filter(Boolean),
     nationality ? [nationality] : [],
   );
-  return { timeline, rivals: simulation.rivals, records, teamHonours };
+  return {
+    timeline, rivals: simulation.rivals, records, teamHonours, worldRecordNews,
+    recordWatch: watchPlayerRecords(alternate, simulation.rivals),
+    newsEvents: simulation.newsEvents,
+    horizonYear: simulation.horizonYear,
+  };
 }
 
 /** Backwards-compatible timeline-only helper used by smaller consumers. */

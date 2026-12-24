@@ -1,5 +1,6 @@
 import {
   CLUB_TITLE_TOTALS_2018,
+  canonicalClubKey,
   NATIONAL_TEAM_TITLE_TOTALS_2018,
   nationalTeamDisplayName,
   normalizeHistoricalName,
@@ -29,15 +30,8 @@ interface TeamEvent {
   event: WorldEvent;
 }
 
-const CLUB_ALIASES: Record<string, string> = {
-  bayernmunchen: "bayernmunich",
-  parissaintgermain: "psg",
-  psg: "psg",
-};
-
 function clubBaseline(name: string): Record<string, number> | undefined {
-  const normalized = normalizeHistoricalName(name);
-  return CLUB_TITLE_TOTALS_2018[CLUB_ALIASES[normalized] ?? normalized];
+  return CLUB_TITLE_TOTALS_2018[canonicalClubKey(name)];
 }
 
 function countryBaseline(name: string): Record<string, number> | undefined {
@@ -50,7 +44,7 @@ function addEventWinner(
   year: number,
   event: WorldEvent,
 ) {
-  const id = normalizeHistoricalName(winner);
+  const id = canonicalClubKey(winner);
   if (!id) return;
   const current = target.get(id) ?? { name: winner, events: [] };
   current.events.push({ year, event });
@@ -70,7 +64,7 @@ export function buildTeamHonours(
   const countryEvents = new Map<string, { name: string; events: TeamEvent[] }>();
   for (const club of preferredClubs) {
     const name = club.trim();
-    if (name) clubEvents.set(normalizeHistoricalName(name), { name, events: [] });
+    if (name) clubEvents.set(canonicalClubKey(name), { name, events: [] });
   }
   for (const country of preferredCountries) {
     const name = nationalTeamDisplayName(country.trim());
