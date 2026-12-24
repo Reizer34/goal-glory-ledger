@@ -15,8 +15,8 @@ const FAMILY = [
 export function CareerPlayers({ career, worldYear }: { career: CareerRow; worldYear: number | null }) {
   const [search, setSearch] = useState("");
   const history = useMemo(
-    () => buildCareerHistory(career.career_seasons, career.nationality, career.player_name ?? career.name, worldYear),
-    [career.career_seasons, career.nationality, career.player_name, career.name, worldYear],
+    () => buildCareerHistory(career.career_seasons, career.nationality, career.player_name ?? career.name, worldYear, { seed: career.id, retiredYear: career.retired_year }),
+    [career.career_seasons, career.nationality, career.id, career.retired_year, career.player_name, career.name, worldYear],
   );
   const timeline = history.timeline;
   const all = rivalsAsOf(history.rivals, history.horizonYear);
@@ -72,7 +72,11 @@ export function CareerPlayers({ career, worldYear }: { career: CareerRow; worldY
             {shownRivals.map((rival) => (
               <article key={rival.id} className="rounded-md border border-border bg-secondary/20 p-4">
                 <h4 className="font-display text-xl text-gold">{rival.name}{rival.fictional && <span className="ml-2 text-xs text-muted-foreground">ficticio</span>}</h4>
-                <p className="mt-1 text-xs text-primary">{rival.nationality} · Debut {rival.debutYear}</p>
+                <p className="mt-1 text-xs text-primary">
+                  {rival.nationality} · Debut {rival.debutYear} · {rival.retired
+                    ? `Retirado en ${rival.lastYear} a los ${rival.lastYear - rival.birthYear}`
+                    : `${history.horizonYear - rival.birthYear} años en ${history.horizonYear}`}
+                </p>
                 <dl className="mt-3 grid grid-cols-2 gap-3">
                   <div>
                     <dd className="stat-num text-3xl">{rival.ballonDOr}</dd>
@@ -98,10 +102,35 @@ export function CareerPlayers({ career, worldYear }: { career: CareerRow; worldY
                   {rival.worldCupYears.length > 0 && ` · Mundial: ${rival.worldCupYears.join(" · ")}`}
                 </p>
                 {(rival.worldCupGoals > 0 || rival.copaAmericaGoals > 0) && <p className="mt-2 text-xs text-muted-foreground">Goles en Mundiales: {rival.worldCupGoals} · Copa América: {rival.copaAmericaGoals}</p>}
-                {rival.totalGoals !== null && <p className="mt-2 text-xs text-muted-foreground">Goles totales: {rival.totalGoals} · edad {history.horizonYear - rival.birthYear} en {history.horizonYear}</p>}
+                {rival.totalGoals !== null && <p className="mt-2 text-xs text-muted-foreground">Goles totales: {rival.totalGoals}</p>}
                 <details open={timeline.length === 0} className="mt-3 text-xs text-muted-foreground">
                   <summary className="cursor-pointer text-primary">Trayectoria y minipalmarés</summary>
-                  <p className="mt-2 leading-5">{rival.clubs.join(" → ") || "Sin temporadas activas"}</p>
+                  <ol className="mt-2 grid gap-2">
+                    {rival.path.map((spell) => (
+                      <li key={`${spell.club}-${spell.from}`} className={`rounded-md border p-2 ${spell.comeback ? "border-primary/60" : "border-border/70"}`}>
+                        <p className="text-sm text-foreground">
+                          {spell.club} · {spell.from}–{spell.to ?? "hoy"}
+                          {spell.comeback && <span className="ml-2 rounded bg-primary/15 px-1.5 text-xs text-primary">Regreso</span>}
+                        </p>
+                        {spell.goals !== null && (
+                          <p>{spell.goals} goles de club{spell.realGoals ? " (reales)" : spell.from < 2019 ? " desde 2019" : ""}</p>
+                        )}
+                        <p>{spell.honours.map((h) => `${h.label} ×${h.years.length} (${h.years.join(", ")})`).join(" · ") || "Sin títulos de club"}</p>
+                      </li>
+                    ))}
+                    {rival.path.length === 0 && <li>Sin temporadas activas</li>}
+                  </ol>
+                  {rival.seasons.length > 0 && (
+                    <details className="mt-2">
+                      <summary className="cursor-pointer text-primary">Temporada a temporada desde 2019</summary>
+                      <ul className="mt-1 grid gap-0.5">
+                        {rival.seasons.map((s) => (
+                          <li key={s.year}>{s.year} · {s.age} años · {s.club} · {s.goals} goles · {s.assists} asist.</li>
+                        ))}
+                      </ul>
+                    </details>
+                  )}
+                  <p className="mt-2 text-primary">Palmarés completo</p>
                   <ul className="mt-2 grid gap-1">
                     {rival.honours.map((honour) => <li key={honour.label}>{honour.label}: {honour.years.length} · {honour.years.join(" · ")}</li>)}
                   </ul>

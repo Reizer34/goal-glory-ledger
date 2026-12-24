@@ -1,6 +1,6 @@
 // Age curves, player level, simulated seasons and future generations.
 // Everything is deterministic: the same player and year always give the same result.
-import { PROJECTED_CLUB_GOALS, REAL_CLUB_GOALS } from "./career-real-history";
+import { REAL_CLUB_GOALS } from "./career-real-history";
 
 /** Stable pseudo-random number in [0, 1) from a text seed. */
 export function seeded(seed: string): number {
@@ -134,7 +134,7 @@ export function simulateSeason(id: string, birthYear: number, year: number, club
     year,
     age,
     club,
-    goals: REAL_CLUB_GOALS[id]?.[year] ?? PROJECTED_CLUB_GOALS[id]?.[year]
+    goals: REAL_CLUB_GOALS[id]?.[year]
       ?? Math.round(talent.goals * factor * (0.82 + seeded(`${id}-${year}-g`) * 0.32)),
     assists: Math.round(talent.assists * factor * (0.82 + seeded(`${id}-${year}-a`) * 0.32)),
   };

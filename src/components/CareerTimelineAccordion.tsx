@@ -98,7 +98,7 @@ export function CareerTimelineAccordion({ timeline }: { timeline: CareerTimeline
                 <details className="mt-4 border-t border-border pt-4">
                   <summary className="cursor-pointer font-display text-xl text-primary">Noticias de {seasonTitle(row)} · Simulación</summary>
                   <div className="mt-3 grid gap-4">
-                    {([['competition', 'Campeones de clubes y selecciones'], ['award', 'Premios individuales'], ['scorer', 'Goleadores por liga'], ['player', 'Trayectoria del jugador']] as const).map(([kind, title]) => (
+                    {([['competition', 'Campeones de clubes y selecciones'], ['award', 'Premios individuales'], ['scorer', 'Goleadores por liga'], ['player', 'Trayectoria del jugador'], ['retirement', 'Retiros y leyendas']] as const).map(([kind, title]) => (
                       <section key={kind}>
                         <h4 className="text-sm font-medium text-gold">{title}</h4>
                         <ul className="mt-2 grid gap-2">

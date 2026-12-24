@@ -82,8 +82,8 @@ export function CareerRankings({ career, worldYear }: { career: CareerRow; world
     clubes: "champions", selecciones: "mundial", jugadores: "goals_total",
   });
   const history = useMemo(
-    () => buildCareerHistory(career.career_seasons, career.nationality, playerName, worldYear),
-    [career.career_seasons, career.nationality, playerName, worldYear],
+    () => buildCareerHistory(career.career_seasons, career.nationality, playerName, worldYear, { seed: career.id, retiredYear: career.retired_year }),
+    [career.career_seasons, career.nationality, career.id, career.retired_year, playerName, worldYear],
   );
   const rows = buildSeasonRows(career.career_seasons);
   const myClub = [...rows].reverse().find((r) => r.club?.trim())?.club?.trim() ?? null;

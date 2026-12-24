@@ -15,8 +15,8 @@ const trophyList = (titles: Record<string, number>) =>
 export function CareerTeams({ career, worldYear }: { career: CareerRow; worldYear: number | null }) {
   const [search, setSearch] = useState("");
   const history = useMemo(
-    () => buildCareerHistory(career.career_seasons, career.nationality, career.player_name ?? career.name, worldYear),
-    [career.career_seasons, career.nationality, career.player_name, career.name, worldYear],
+    () => buildCareerHistory(career.career_seasons, career.nationality, career.player_name ?? career.name, worldYear, { seed: career.id, retiredYear: career.retired_year }),
+    [career.career_seasons, career.nationality, career.id, career.retired_year, career.player_name, career.name, worldYear],
   );
   const mine = clubCareers(buildSeasonRows(career.career_seasons));
   const honours = allTeamHonours(

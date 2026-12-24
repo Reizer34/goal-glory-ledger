@@ -26,7 +26,7 @@ export function CareerSpectator({
   const year = picked ?? world;
 
   const history = useMemo(
-    () => buildCareerHistory(career.career_seasons, career.nationality, career.player_name ?? career.name, world),
+    () => buildCareerHistory(career.career_seasons, career.nationality, career.player_name ?? career.name, world, { seed: career.id, retiredYear: career.retired_year }),
     [career, world],
   );
   const numbers = finalNumbers(career.career_seasons);
@@ -116,6 +116,7 @@ function YearSummary({ history, year }: { history: CareerHistoryBuild; year: num
     ["Torneos", events.filter((e) => e.kind === "competition")],
     ["Premios individuales", events.filter((e) => e.kind === "award")],
     ["Goleadores de liga", events.filter((e) => e.kind === "scorer")],
+    ["Retiros y leyendas", events.filter((e) => e.kind === "retirement")],
   ] as const;
   const leaders = rivalsAsOf(history.rivals, year)
     .flatMap((rival) => {
@@ -126,7 +127,7 @@ function YearSummary({ history, year }: { history: CareerHistoryBuild; year: num
     .slice(0, 10);
 
   return (
-    <section className="grid gap-4 lg:grid-cols-3">
+    <section className="grid gap-4 lg:grid-cols-2">
       {groups.map(([title, list]) => (
         <article key={title} className="rounded-lg border border-border bg-card p-4">
           <h4 className="font-display text-xl">{title} {year}</h4>
@@ -136,7 +137,7 @@ function YearSummary({ history, year }: { history: CareerHistoryBuild; year: num
         </article>
       ))}
       {leaders.length > 0 && (
-        <article className="overflow-x-auto rounded-lg border border-border bg-card p-4 lg:col-span-3">
+        <article className="overflow-x-auto rounded-lg border border-border bg-card p-4 lg:col-span-2">
           <h4 className="font-display text-xl">Figuras de {year} (temporada de club simulada)</h4>
           <table className="mt-2 w-full text-left text-sm">
             <thead>

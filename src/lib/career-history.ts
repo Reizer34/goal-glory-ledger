@@ -143,13 +143,14 @@ export function buildCareerHistory(
   nationality: string | null,
   playerName = "Tu jugador",
   worldYear: number | null = null,
+  legacy: { seed?: string; retiredYear?: number | null } = {},
 ): CareerHistoryBuild {
   const rows = buildSeasonRows(seasons);
   const simulation = buildCareerSimulation(
     rows.map((row) => ({ row, year: seasonStartYear(row.label) })),
     nationality,
     playerName,
-    { worldYear },
+    { worldYear, ...legacy },
   );
   const seen = new Set<string>();
   const chilean = isChileanNationality(nationality);

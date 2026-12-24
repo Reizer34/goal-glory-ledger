@@ -38,7 +38,7 @@ export const VERIFIED_2026_COMPETITIONS: Record<string, string> = {
   supercopa_uefa: "Paris Saint-Germain", intercontinental: "Paris Saint-Germain", libertadores: "Palmeiras",
   premier: "Arsenal", laliga: "Barcelona", serie_a: "Inter", bundesliga: "Bayern Múnich",
   ligue_1: "Paris Saint-Germain", copa_italia: "Inter", copa_rey: "Real Sociedad",
-  fa_cup: "Manchester City", efl_cup: "Manchester City",
+  fa_cup: "Manchester City", efl_cup: "Manchester City", copa_liga_chile: "Coquimbo Unido",
 };
 
 export const VERIFIED_2026_AWARDS: Record<string, string> = {
@@ -64,12 +64,6 @@ export const REAL_CLUB_GOALS: Record<string, Record<number, number>> = {
 export const REAL_NATIONAL_GOALS: Record<string, Record<number, number>> = {
   cristiano: { 2019: 14, 2020: 3, 2021: 13, 2022: 3, 2023: 10, 2024: 7, 2025: 8, 2026: 3 },
   messi: { 2019: 5, 2020: 1, 2021: 9, 2022: 18, 2023: 8, 2024: 6, 2025: 3, 2026: 11 },
-};
-
-/** Projection (not real data): club goals after 2026, enough for both to pass 1,000. */
-export const PROJECTED_CLUB_GOALS: Record<string, Record<number, number>> = {
-  cristiano: { 2027: 24 },
-  messi: { 2027: 33, 2028: 31 },
 };
 
 /** Both retired from international football in 2026. */

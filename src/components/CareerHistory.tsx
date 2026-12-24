@@ -27,6 +27,7 @@ export function CareerHistory({
     career.nationality,
     career.player_name ?? career.name,
     worldYear,
+    { seed: career.id, retiredYear: career.retired_year },
   );
   const timeline = history.timeline;
   const moments = [...career.career_history_events].sort(
