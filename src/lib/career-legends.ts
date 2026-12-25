@@ -17,10 +17,10 @@ export interface LegendPlan {
 }
 
 const SONS = [
-  { id: "cr7junior", birth: 2010, debut: 2027, last: 2053, copa: false },
-  { id: "messijunior", birth: 2012, debut: 2029, last: 2053, copa: true },
-  { id: "mateomessi", birth: 2015, debut: 2032, last: 2055, copa: true },
-  { id: "ciromessi", birth: 2018, debut: 2035, last: 2058, copa: true },
+  { id: "cr7junior", birth: 2010, debut: 2027, last: 2053 },
+  { id: "messijunior", birth: 2012, debut: 2029, last: 2053 },
+  { id: "mateomessi", birth: 2015, debut: 2032, last: 2055 },
+  { id: "ciromessi", birth: 2018, debut: 2035, last: 2058 },
 ];
 const MESSI_SONS = ["messijunior", "mateomessi", "ciromessi"];
 
@@ -76,7 +76,7 @@ export function buildLegendPlan(seed: string): LegendPlan {
     // Summer tournaments also count towards the career total.
     const tournaments = years.reduce((sum, year) => sum
       + (year % 4 === 2 ? tournamentGoalsFor(son.id, son.birth, year, 7, false) : 0)
-      + (son.copa && year % 4 === 0 ? tournamentGoalsFor(son.id, son.birth, year, 6, false) : 0), 0);
+      + (year % 4 === 0 ? tournamentGoalsFor(son.id, son.birth, year, 6, false) : 0), 0);
     goals[son.id] = split(targets[son.id]! - tournaments, years,
       (year) => heirCurve(year - son.birth) * (0.9 + seeded(`${seed}|${son.id}-${year}`) * 0.2));
   }

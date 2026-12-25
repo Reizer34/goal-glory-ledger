@@ -1,6 +1,7 @@
 import {
   CLUB_TITLE_TOTALS_2018,
   canonicalClubKey,
+  NATIONAL_TEAM_NAMES,
   NATIONAL_TEAM_TITLE_TOTALS_2018,
   nationalTeamDisplayName,
   normalizeHistoricalName,
@@ -66,7 +67,8 @@ export function buildTeamHonours(
     const name = club.trim();
     if (name) clubEvents.set(canonicalClubKey(name), { name, events: [] });
   }
-  for (const country of preferredCountries) {
+  // Every team with a real title is always listed, whether or not it wins anything from 2019.
+  for (const country of [...NATIONAL_TEAM_NAMES, ...preferredCountries]) {
     const name = nationalTeamDisplayName(country.trim());
     if (name) countryEvents.set(normalizeHistoricalName(name), { name, events: [] });
   }

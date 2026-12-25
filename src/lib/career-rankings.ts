@@ -18,6 +18,8 @@ export interface RankEntry {
   /** Messi's and Cristiano's sons. */
   family?: boolean;
   tag?: string;
+  /** Last year it was won from 2019: among equal marks the latest winner goes first. */
+  recent?: number;
 }
 
 export interface RankedEntry extends RankEntry {
@@ -28,7 +30,7 @@ export interface RankedEntry extends RankEntry {
 export function topTen(entries: RankEntry[]): RankedEntry[] {
   const sorted = [...entries]
     .filter((e) => e.value > 0 || e.mine || e.family)
-    .sort((a, b) => b.value - a.value || Number(b.mine) - Number(a.mine) || a.name.localeCompare(b.name));
+    .sort((a, b) => b.value - a.value || Number(b.mine) - Number(a.mine) || (b.recent ?? 0) - (a.recent ?? 0) || a.name.localeCompare(b.name));
   return sorted
     .map((e) => ({ ...e, position: 1 + sorted.filter((other) => other.value > e.value).length }))
     .filter((e, index) => index < 10 || e.mine || e.family);

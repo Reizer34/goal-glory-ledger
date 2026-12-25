@@ -1,8 +1,9 @@
+import { continentalOf } from "./confederation";
 import { VETERAN_DEBUTS, VETERAN_HONOURS } from "./career-veteran-honours";
 import { TROPHIES, type SeasonRow } from "./careers";
 import { canonicalClubKey, nationalTeamDisplayName, normalizeHistoricalName } from "./career-history-data";
 import {
-  COPA_AMERICA_GOALS_2018, COPA_AMERICA_GOALS_BY_YEAR, INTERNATIONAL_LAST_YEAR, REAL_DATA_END_YEAR, REAL_NATIONAL_GOALS, USE_CUSTOM_2026_RESULTS,
+  COPA_AMERICA_GOALS_2018, COPA_AMERICA_GOALS_BY_YEAR, EURO_GOALS_2018, EURO_GOALS_BY_YEAR, INTERNATIONAL_LAST_YEAR, REAL_DATA_END_YEAR, REAL_NATIONAL_GOALS, USE_CUSTOM_2026_RESULTS,
   VERIFIED_2026_AWARDS, VERIFIED_2026_COMPETITIONS, VERIFIED_2026_SCORERS,
   WORLD_CUP_GOALS_2018, WORLD_CUP_GOALS_BY_YEAR,
 } from "./career-real-history";
@@ -48,6 +49,8 @@ export interface RivalSummary {
   worldCupYears: number[];
   worldCupGoals: number;
   copaAmericaGoals: number;
+  euroGoals: number;
+  euroGoalsByYear: Record<number, number>;
   totalGoals: number | null;
   champions: number;
   championsYears: number[];
@@ -60,7 +63,7 @@ export interface RivalSummary {
   seasons: PlayerSeason[];
   worldCupGoalsByYear: Record<number, number>;
   copaAmericaGoalsByYear: Record<number, number>;
-  /** National-team goals outside the World Cup and Copa América (real data only). */
+  /** National-team goals outside the World Cup, Euro and Copa América (real data only). */
   otherNationalGoalsByYear: Record<number, number>;
   honours: { label: string; years: number[] }[];
   /** Club by club, with returns marked. */
@@ -927,12 +930,14 @@ export function buildCareerSimulation(
 
   const worldCupGoals = new Map<string, Record<number, number>>();
   const copaGoals = new Map<string, Record<number, number>>();
+  const euroGoals = new Map<string, Record<number, number>>();
   const nonScorers = new Set(["cubarsi", "rodri", "modric", "pedri"]);
   const worldCupNations = new Set([...WORLD_CUP_WINNERS, "Portugal", "Croacia", "Países Bajos", "Noruega"]);
   const copaAmericaNations = new Set(["Argentina", "Brasil", "Uruguay", "Colombia", "Chile", "Perú", "Ecuador", "Paraguay"]);
   for (const profile of profiles) {
     const worldCup: Record<number, number> = {};
     const copa: Record<number, number> = {};
+    const euro: Record<number, number> = {};
     for (let year = 2019; year <= lastSavedYear; year += 1) {
       const active = !!profileClub(profile, year);
       if (year <= REAL_DATA_END_YEAR) {
@@ -940,6 +945,8 @@ export function buildCareerSimulation(
         const realCopa = COPA_AMERICA_GOALS_BY_YEAR[year]?.[profile.id];
         if (realWorldCup) worldCup[year] = realWorldCup;
         if (realCopa) copa[year] = realCopa;
+        const realEuro = EURO_GOALS_BY_YEAR[year]?.[profile.id];
+        if (realEuro) euro[year] = realEuro;
         continue;
       }
       if (!active || nonScorers.has(profile.id) || !playsForCountry(profile.id, year)) continue;
@@ -950,10 +957,15 @@ export function buildCareerSimulation(
       if (copaWinners?.has(year) && copaAmericaNations.has(profile.nationality)) {
         copa[year] = tournamentGoalsFor(profile.id, profile.birthYear, year, 6, copaWinners.get(year) === profile.nationality);
       }
+      const euroWinners = nationalWinners.get("eurocopa");
+      if (euroWinners?.has(year) && continentalOf(profile.nationality) === "eurocopa") {
+        euro[year] = tournamentGoalsFor(profile.id, profile.birthYear, year, 6, euroWinners.get(year) === profile.nationality);
+      }
     }
     // The World Cup Golden Boot must be the top scorer of that edition.
     worldCupGoals.set(profile.id, worldCup);
     copaGoals.set(profile.id, copa);
+    euroGoals.set(profile.id, euro);
   }
   for (const year of worldCupWinners.keys()) {
     if (year <= REAL_DATA_END_YEAR) continue;
@@ -994,23 +1006,24 @@ export function buildCareerSimulation(
     }
     const worldCupByYear = worldCupGoals.get(profile.id) ?? {};
     const copaByYear = copaGoals.get(profile.id) ?? {};
+    const euroByYear = euroGoals.get(profile.id) ?? {};
     const otherByYear: Record<number, number> = {};
     for (const season of seasons) {
       const national = REAL_NATIONAL_GOALS[profile.id]?.[season.year];
       if (national !== undefined) {
-        otherByYear[season.year] = national - (worldCupByYear[season.year] ?? 0) - (copaByYear[season.year] ?? 0);
+        otherByYear[season.year] = national - (worldCupByYear[season.year] ?? 0) - (copaByYear[season.year] ?? 0) - (euroByYear[season.year] ?? 0);
       }
     }
     // Career totals only when the whole career is covered (known base, or debut from 2019).
     const goalBase = profile.baseTotalGoals ?? (profile.debutYear >= 2019 ? 0 : null);
     const totalGoals = goalBase === null
       ? null
-      : goalBase + seasons.reduce((sum, season) => sum + season.goals, 0) + sumValues(worldCupByYear) + sumValues(copaByYear) + sumValues(otherByYear);
+      : goalBase + seasons.reduce((sum, season) => sum + season.goals, 0) + sumValues(worldCupByYear) + sumValues(copaByYear) + sumValues(euroByYear) + sumValues(otherByYear);
 
     let running = goalBase ?? 0;
     for (const season of seasons) {
       const before = running;
-      running += season.goals + (worldCupByYear[season.year] ?? 0) + (copaByYear[season.year] ?? 0) + (otherByYear[season.year] ?? 0);
+      running += season.goals + (worldCupByYear[season.year] ?? 0) + (copaByYear[season.year] ?? 0) + (euroByYear[season.year] ?? 0) + (otherByYear[season.year] ?? 0);
       if (goalBase !== null && before < 1000 && running >= 1000) {
         addToMap(rivalEvents, season.year, {
           id: `${profile.id}-mil-${season.year}`, rival: profile.name, trophyKey: "hito",
@@ -1086,6 +1099,8 @@ export function buildCareerSimulation(
       worldCupYears: [...new Set(worldCupYears)].sort((a, b) => a - b),
       worldCupGoals: (WORLD_CUP_GOALS_2018[profile.id] ?? 0) + sumValues(worldCupByYear),
       copaAmericaGoals: (COPA_AMERICA_GOALS_2018[profile.id] ?? 0) + sumValues(copaByYear),
+      euroGoals: (EURO_GOALS_2018[profile.id] ?? 0) + sumValues(euroByYear),
+      euroGoalsByYear: euroByYear,
       totalGoals,
       birthYear: profile.birthYear,
       lastYear: profile.lastYear,

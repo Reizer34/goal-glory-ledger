@@ -33,6 +33,18 @@ export const COPA_AMERICA_GOALS_BY_YEAR: Record<number, Record<string, number>> 
   2024: { messi: 1, vinicius: 2 },
 };
 
+/** Career European Championship goals up to 2018. */
+export const EURO_GOALS_2018: Record<string, number> = { cristiano: 9, modric: 2, lewandowski: 2 };
+
+/** Euro 2020 (played in 2021) and Euro 2024. Players not listed count as 0. */
+export const EURO_GOALS_BY_YEAR: Record<number, Record<string, number>> = {
+  2021: { cristiano: 5, kane: 4, benzema: 4, lewandowski: 3, modric: 1 },
+  2024: {
+    kane: 3, musiala: 3, bellingham: 2, wirtz: 2, lamine: 1, mbappe: 1, saka: 1, palmer: 1, rodri: 1,
+    modric: 1, lewandowski: 1, arda: 1,
+  },
+};
+
 export const VERIFIED_2026_COMPETITIONS: Record<string, string> = {
   champions: "Paris Saint-Germain", europa_league: "Aston Villa", conference_league: "Crystal Palace",
   supercopa_uefa: "Paris Saint-Germain", intercontinental: "Paris Saint-Germain", libertadores: "Palmeiras",

@@ -153,6 +153,7 @@ function CareerPage() {
   const addButton = canEditSeasons && used.length < MAX_SEASONS && (
     <CareerSeasonDialog
       careerId={careerId}
+      nationality={career.nationality}
       usedNumbers={used}
       seasons={career.career_seasons}
       trigger={
@@ -169,6 +170,7 @@ function CareerPage() {
         <div className="flex justify-end">
           <CareerSeasonDialog
             careerId={careerId}
+            nationality={career.nationality}
             season={r}
             usedNumbers={used}
             trigger={

@@ -3,6 +3,7 @@ import {
   advanceCareerRecords, initialCareerRecords, rivalsAsOf, watchPlayerRecords,
   type CareerRecord, type RecordWatch,
 } from "./career-records";
+import { continentalOf } from "./confederation";
 import { buildTeamHonours } from "./career-team-honours";
 import {
   CLUB_TITLE_TOTALS_2018,
@@ -172,7 +173,7 @@ export function buildCareerHistory(
   for (let year = ALTERNATE_TIMELINE_START_YEAR; year <= horizon; year += 1) {
     const soFar = alternate.filter((row) => rowYear(row) <= year);
     const current = soFar.filter((row) => rowYear(row) === year).at(-1);
-    const news = advanceCareerRecords(records, soFar, rivalsAsOf(simulation.rivals, year), year, playerName, !!current);
+    const news = advanceCareerRecords(records, soFar, rivalsAsOf(simulation.rivals, year), year, playerName, !!current, continentalOf(nationality));
     if (current) milestonesByRow.set(current.id, news);
     else worldRecordNews.push(...news.map((text) => ({ year, text })));
   }
@@ -213,7 +214,7 @@ export function buildCareerHistory(
   );
   return {
     timeline, rivals: simulation.rivals, records, teamHonours, worldRecordNews,
-    recordWatch: watchPlayerRecords(alternate, simulation.rivals),
+    recordWatch: watchPlayerRecords(alternate, simulation.rivals, continentalOf(nationality)),
     newsEvents: simulation.newsEvents,
     horizonYear: simulation.horizonYear,
   };

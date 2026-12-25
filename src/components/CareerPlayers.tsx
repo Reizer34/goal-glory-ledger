@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { buildCareerHistory } from "@/lib/career-history";
 import { normalizeHistoricalName } from "@/lib/career-history-data";
 import { rivalsAsOf } from "@/lib/career-records";
+import { continentalOf } from "@/lib/confederation";
 import type { CareerRow } from "@/lib/queries";
 
 const FAMILY = [
@@ -101,7 +102,11 @@ export function CareerPlayers({ career, worldYear }: { career: CareerRow; worldY
                   {rival.goldenShoeYears.length > 0 && ` · Botines europeos: ${rival.goldenShoeYears.join(" · ")}`}
                   {rival.worldCupYears.length > 0 && ` · Mundial: ${rival.worldCupYears.join(" · ")}`}
                 </p>
-                {(rival.worldCupGoals > 0 || rival.copaAmericaGoals > 0) && <p className="mt-2 text-xs text-muted-foreground">Goles en Mundiales: {rival.worldCupGoals} · Copa América: {rival.copaAmericaGoals}</p>}
+                <p className="mt-2 text-xs text-muted-foreground">
+                  Goles en Mundiales: {rival.worldCupGoals}
+                  {continentalOf(rival.nationality) === "eurocopa" && ` · Eurocopa: ${rival.euroGoals}`}
+                  {continentalOf(rival.nationality) === "copa_america" && ` · Copa América: ${rival.copaAmericaGoals}`}
+                </p>
                 {rival.totalGoals !== null && <p className="mt-2 text-xs text-muted-foreground">Goles totales: {rival.totalGoals}</p>}
                 <details open={timeline.length === 0} className="mt-3 text-xs text-muted-foreground">
                   <summary className="cursor-pointer text-primary">Trayectoria y minipalmarés</summary>

@@ -110,25 +110,49 @@ export const CLUB_TITLE_TOTALS_2018: Record<string, Record<string, number>> = TO
 /** Display name of every club with a real baseline. */
 export const BASELINE_CLUB_NAMES: Record<string, string> = DISPLAY;
 
+/** Real national-team titles at 31 December 2018 (senior tournaments and Olympic gold). */
 export const NATIONAL_TEAM_TITLE_TOTALS_2018: Record<string, Record<string, number>> = {
+  uruguay: { mundial: 2, copa_america: 15, oro_olimpico: 2 },
   argentina: { mundial: 2, copa_america: 14, copa_confederaciones: 1, finalissima: 1, oro_olimpico: 2 },
   brasil: { mundial: 5, copa_america: 8, copa_confederaciones: 4, oro_olimpico: 1 },
-  uruguay: { mundial: 2, copa_america: 15, oro_olimpico: 2 },
-  colombia: { copa_america: 1 },
-  chile: { copa_america: 2 },
-  espana: { mundial: 1, eurocopa: 3, oro_olimpico: 1 },
-  francia: { mundial: 2, eurocopa: 2, copa_confederaciones: 2, oro_olimpico: 1 },
-  alemania: { mundial: 4, eurocopa: 3, copa_confederaciones: 1 },
-  inglaterra: { mundial: 1 },
   italia: { mundial: 4, eurocopa: 1, oro_olimpico: 1 },
-  portugal: { eurocopa: 1 },
+  alemania: { mundial: 4, eurocopa: 3, copa_confederaciones: 1 },
+  francia: { mundial: 2, eurocopa: 2, copa_confederaciones: 2, finalissima: 1, oro_olimpico: 1 },
+  espana: { mundial: 1, eurocopa: 3, oro_olimpico: 1 },
+  inglaterra: { mundial: 1 },
   paraguay: { copa_america: 2 },
   peru: { copa_america: 2 },
+  chile: { copa_america: 2 },
+  colombia: { copa_america: 1 },
   bolivia: { copa_america: 1 },
+  portugal: { eurocopa: 1 },
   paisesbajos: { eurocopa: 1 },
-  dinamarca: { eurocopa: 1 },
+  dinamarca: { eurocopa: 1, copa_confederaciones: 1 },
   grecia: { eurocopa: 1 },
+  urss: { eurocopa: 1, oro_olimpico: 2 },
+  checoslovaquia: { eurocopa: 1, oro_olimpico: 1 },
+  mexico: { copa_confederaciones: 1, oro_olimpico: 1 },
+  hungria: { oro_olimpico: 3 },
+  granbretana: { oro_olimpico: 3 },
+  yugoslavia: { oro_olimpico: 1 },
+  polonia: { oro_olimpico: 1 },
+  alemaniaoriental: { oro_olimpico: 1 },
+  suecia: { oro_olimpico: 1 },
+  belgica: { oro_olimpico: 1 },
+  canada: { oro_olimpico: 1 },
+  nigeria: { oro_olimpico: 1 },
+  camerun: { oro_olimpico: 1 },
 };
+
+export const NATIONAL_TEAM_NAMES: string[] = [
+  "Uruguay", "Argentina", "Brasil", "Italia", "Alemania", "Francia", "España", "Inglaterra", "Paraguay", "Perú",
+  "Chile", "Colombia", "Bolivia", "Portugal", "Países Bajos", "Dinamarca", "Grecia", "URSS", "Checoslovaquia",
+  "México", "Hungría", "Gran Bretaña", "Yugoslavia", "Polonia", "Alemania Oriental", "Suecia", "Bélgica",
+  "Canadá", "Nigeria", "Camerún",
+];
+
+/** Teams that no longer play, left out of the yearly ranking. */
+export const DEFUNCT_NATIONAL_TEAMS = new Set(["urss", "checoslovaquia", "granbretana", "yugoslavia", "alemaniaoriental"]);
 
 export function nationalTeamDisplayName(nationality: string): string {
   return isChileanName(nationality) ? "Chile" : nationality.trim();

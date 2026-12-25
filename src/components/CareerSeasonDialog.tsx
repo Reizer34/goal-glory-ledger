@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogT
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { CONTINENTAL_GOALS_LABEL, continentalOf } from "@/lib/confederation";
 import { supabase } from "@/integrations/supabase/client";
 import {
   MAX_SEASONS,
@@ -54,7 +55,9 @@ export function CareerSeasonDialog({
   usedNumbers,
   seasons = [],
   trigger,
+  nationality = null,
 }: {
+  nationality?: string | null;
   careerId: string;
   season?: CareerSeason;
   usedNumbers: number[];
@@ -64,6 +67,7 @@ export function CareerSeasonDialog({
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const continental = continentalOf(nationality);
 
   const free = Array.from({ length: MAX_SEASONS }, (_, i) => i + 1).filter(
     (n) => n === season?.season_number || !usedNumbers.includes(n),
@@ -213,7 +217,8 @@ export function CareerSeasonDialog({
               <p className="text-xs text-muted-foreground">Solo los goles marcados en cada competición; alimentan sus récords históricos.</p>
               <div className="grid grid-cols-2 gap-4">
                 {statField("world_cup_goals", "Goles en Mundiales")}
-                {statField("copa_america_goals", "Goles en Copa América")}
+                {/* One saved column: it holds the goals of the player's own continental tournament. */}
+                {continental && statField("copa_america_goals", CONTINENTAL_GOALS_LABEL[continental])}
               </div>
             </fieldset>
 

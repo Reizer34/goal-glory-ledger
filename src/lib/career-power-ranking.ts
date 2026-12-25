@@ -1,6 +1,6 @@
 // PES-style general ranking: points carry over from year to year and fade,
 // so teams rise with titles and good seasons and fall when they stop winning.
-import { canonicalClubKey, normalizeHistoricalName } from "./career-history-data";
+import { DEFUNCT_NATIONAL_TEAMS, canonicalClubKey, normalizeHistoricalName } from "./career-history-data";
 import { seeded } from "./career-players";
 import { allTeamHonours } from "./career-rankings";
 import { ACTIVE_CLUBS, type RivalSummary, type WorldEvent } from "./career-simulation";
@@ -96,6 +96,7 @@ export function buildPowerRanking(input: PowerRankingInput): PowerTables {
   const clubPoints = new Map(honours.clubs.map((team) => [team.id, starting(team)]));
   const countryPoints = new Map(honours.countries.map((team) => [team.id, starting(team)]));
 
+  const countryTeams = honours.countries.filter((team) => !DEFUNCT_NATIONAL_TEAMS.has(team.id));
   const tables: PowerTables = new Map();
   let previousClubs = new Map<string, number>();
   let previousCountries = new Map<string, number>();
@@ -111,7 +112,7 @@ export function buildPowerRanking(input: PowerRankingInput): PowerTables {
         }
       }
       const national = (rival.worldCupGoalsByYear[year] ?? 0) + (rival.copaAmericaGoalsByYear[year] ?? 0)
-        + (rival.otherNationalGoalsByYear[year] ?? 0);
+        + (rival.euroGoalsByYear[year] ?? 0) + (rival.otherNationalGoalsByYear[year] ?? 0);
       add(countryForm, normalizeHistoricalName(rival.nationality), national * 1.5);
     }
     for (const row of rows) {
@@ -134,10 +135,10 @@ export function buildPowerRanking(input: PowerRankingInput): PowerTables {
       }
     };
     advance(honours.clubs, clubPoints, clubForm, (id) => activeClubs.has(id) || id === myClubKey, 60);
-    advance(honours.countries, countryPoints, countryForm, () => true, 40);
+    advance(countryTeams, countryPoints, countryForm, () => true, 40);
 
     const clubs = rank(honours.clubs, year, clubPoints, previousClubs, myClubKey);
-    const countries = rank(honours.countries, year, countryPoints, previousCountries, myCountryKey);
+    const countries = rank(countryTeams, year, countryPoints, previousCountries, myCountryKey);
     previousClubs = new Map(clubs.map((e) => [e.key, e.position]));
     previousCountries = new Map(countries.map((e) => [e.key, e.position]));
     if (year >= POWER_RANKING_START) tables.set(year, { clubs, countries });

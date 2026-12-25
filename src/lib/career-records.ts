@@ -1,5 +1,6 @@
 import type { SeasonRow } from "./careers";
 import type { RivalSummary } from "./career-simulation";
+import type { Continental } from "./confederation";
 
 export interface CareerRecord {
   key: string;
@@ -21,6 +22,7 @@ export function initialCareerRecords(): CareerRecord[] {
     { key: "champions", label: "Champions League", value: 6, holder: "Paco Gento", year: 1966 },
     { key: "mundial", label: "Mundiales", value: 3, holder: "Pelé", year: 1970 },
     { key: "world_cup_goals", label: "Goles en Mundiales", value: 16, holder: "Miroslav Klose", year: 2014 },
+    { key: "euro_goals", label: "Goles en Eurocopa", value: 9, holder: "Michel Platini / Cristiano Ronaldo", year: 2016 },
     { key: "copa_america_goals", label: "Goles en Copa América", value: 17, holder: "Norberto Méndez / Zizinho", year: 1957 },
   ].map((record) => ({ ...record, baseline: record.value, baselineHolder: record.holder }));
 }
@@ -30,6 +32,8 @@ export function advanceCareerRecords(
   records: CareerRecord[], rows: SeasonRow[], rivals: RivalSummary[], year: number, playerName: string,
   /** false in spectator years, so "igualó el récord" is not repeated every year. */
   playerPlayed = true,
+  /** Your player's continental tournament: the saved column counts only there. */
+  continental: Continental | null = "copa_america",
 ): string[] {
   const news: string[] = [];
   for (const record of records) {
@@ -41,8 +45,9 @@ export function advanceCareerRecords(
           ? items.reduce((sum, row) => sum + row.goals + row.nt_goals, 0)
           : record.key === "world_cup_goals"
             ? items.reduce((sum, row) => sum + (row.world_cup_goals ?? 0), 0)
-            : record.key === "copa_america_goals"
-              ? items.reduce((sum, row) => sum + (row.copa_america_goals ?? 0), 0)
+            : record.key === "copa_america_goals" || record.key === "euro_goals"
+              ? (continental === (record.key === "euro_goals" ? "eurocopa" : "copa_america")
+                ? items.reduce((sum, row) => sum + (row.copa_america_goals ?? 0), 0) : 0)
               : items.reduce((sum, row) => sum + (row.trophyCounts[record.key] ?? 0), 0);
     const playerValue = valueForRows(rows);
     if (playerPlayed && playerValue === record.value && valueForRows(rows.slice(0, -1)) < record.value && record.holder !== playerName) {
@@ -57,6 +62,7 @@ export function advanceCareerRecords(
         : record.key === "goals_total" ? rival.totalGoals
         : record.key === "world_cup_goals" ? rival.worldCupGoals
         : record.key === "copa_america_goals" ? rival.copaAmericaGoals
+        : record.key === "euro_goals" ? rival.euroGoals
         : record.key === "goals_season" ? Math.max(0, ...rival.seasons.map((season) => season.goals))
         : record.key === "assists_season" ? Math.max(0, ...rival.seasons.map((season) => season.assists))
         : 0;
@@ -91,9 +97,10 @@ export function rivalsAsOf(rivals: RivalSummary[], year: number): RivalSummary[]
       worldCups: upTo(rival.worldCupYears).length,
       worldCupGoals: rival.worldCupGoals - later(rival.worldCupGoalsByYear),
       copaAmericaGoals: rival.copaAmericaGoals - later(rival.copaAmericaGoalsByYear),
+      euroGoals: rival.euroGoals - later(rival.euroGoalsByYear),
       totalGoals: rival.totalGoals === null
         ? null
-        : rival.totalGoals - laterSeasonGoals - later(rival.worldCupGoalsByYear) - later(rival.copaAmericaGoalsByYear) - later(rival.otherNationalGoalsByYear),
+        : rival.totalGoals - laterSeasonGoals - later(rival.worldCupGoalsByYear) - later(rival.copaAmericaGoalsByYear) - later(rival.euroGoalsByYear) - later(rival.otherNationalGoalsByYear),
     };
   });
 }
@@ -110,7 +117,9 @@ export interface RecordWatch {
 }
 
 /** Who is approaching (80 %+), matching or beating the marks your player left. */
-export function watchPlayerRecords(rows: SeasonRow[], rivals: RivalSummary[]): RecordWatch[] {
+export function watchPlayerRecords(
+  rows: SeasonRow[], rivals: RivalSummary[], continental: Continental | null = "copa_america",
+): RecordWatch[] {
   const sum = (pick: (row: SeasonRow) => number) => rows.reduce((total, row) => total + pick(row), 0);
   const trophy = (key: string) => sum((row) => row.trophyCounts[key] ?? 0);
   const best = (values: number[]) => Math.max(0, ...values);
@@ -123,7 +132,9 @@ export function watchPlayerRecords(rows: SeasonRow[], rivals: RivalSummary[]): R
     ["champions", "Champions League", trophy("champions"), (r) => r.champions],
     ["mundial", "Mundiales", trophy("mundial"), (r) => r.worldCups],
     ["world_cup_goals", "Goles en Mundiales", sum((r) => r.world_cup_goals ?? 0), (r) => r.worldCupGoals],
-    ["copa_america_goals", "Goles en Copa América", sum((r) => r.copa_america_goals ?? 0), (r) => r.copaAmericaGoals],
+    continental === "eurocopa"
+      ? ["euro_goals", "Goles en Eurocopa", sum((r) => r.copa_america_goals ?? 0), (r) => r.euroGoals]
+      : ["copa_america_goals", "Goles en Copa América", continental ? sum((r) => r.copa_america_goals ?? 0) : 0, (r) => r.copaAmericaGoals],
   ];
   return marks.flatMap(([key, label, playerValue, valueOf]) => {
     if (playerValue <= 0) return [];
