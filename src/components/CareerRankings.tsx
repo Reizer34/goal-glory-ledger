@@ -6,7 +6,10 @@ import { nationalTeamDisplayName, normalizeHistoricalName } from "@/lib/career-h
 import {
   CLUB_RANKING_OPTIONS, allTeamHonours, clubRanking, topTen, type RankEntry, type RankedEntry,
 } from "@/lib/career-rankings";
-import { AWARD_HISTORY_2018, scorersAsOf } from "@/lib/career-award-history";
+import {
+  AWARD_HISTORY_2018, CAREER_GOALS_HISTORY, CHAMPIONS_HISTORY, CHAMPIONS_LATER, SEASON_GOALS_HISTORY,
+  WORLD_CUP_TITLES_HISTORY, scorersAsOf,
+} from "@/lib/career-award-history";
 import { POWER_RANKING_START } from "@/lib/career-power-ranking";
 import { rivalsAsOf } from "@/lib/career-records";
 import type { RivalSummary } from "@/lib/career-simulation";
@@ -23,19 +26,22 @@ interface PlayerMetric {
   label: string;
   mine: (rows: SeasonRow[]) => number;
   rival: (rival: RivalSummary) => number | null;
-  /** All-time mark held by someone who is not in this career. */
-  historic?: RankEntry;
+  /** All-time marks up to 2018, merged with the players of this career by name. */
+  historic?: RankEntry[];
   /** Tournament whose real scorers are added to the table. */
   scorers?: "mundial" | "eurocopa" | "copa_america";
   /** Only players of that confederation play it. */
   continental?: Continental;
 }
 
+const fromTally = (tally: Record<string, number>): RankEntry[] =>
+  Object.entries(tally).map(([name, value]) => ({ name, value, tag: "histórico" }));
+
 const PLAYER_METRICS: PlayerMetric[] = [
   {
     key: "goals_total", label: "Goles de carrera (club + selección)",
     mine: (rows) => total(rows, (r) => r.goals + r.nt_goals), rival: (r) => r.totalGoals,
-    historic: { name: "Josef Bican", value: 805, tag: "histórico" },
+    historic: fromTally(CAREER_GOALS_HISTORY),
   },
   {
     key: "goals_since", label: "Goles desde 2019",
@@ -50,15 +56,15 @@ const PLAYER_METRICS: PlayerMetric[] = [
   {
     key: "goals_season", label: "Más goles de club en un año",
     mine: (rows) => Math.max(0, ...rows.map((r) => r.goals)), rival: (r) => Math.max(0, ...r.seasons.map((s) => s.goals)),
-    historic: { name: "Lionel Messi (2012)", value: 73, tag: "histórico" },
+    historic: SEASON_GOALS_HISTORY.map((e) => ({ name: e.name, value: e.value, tag: e.season })),
   },
   {
     key: "champions", label: "Champions League", mine: (rows) => trophy(rows, "champions"), rival: (r) => r.champions,
-    historic: { name: "Paco Gento", value: 6, tag: "histórico" },
+    historic: fromTally(CHAMPIONS_HISTORY),
   },
   {
     key: "mundial", label: "Mundiales ganados", mine: (rows) => trophy(rows, "mundial"), rival: (r) => r.worldCups,
-    historic: { name: "Pelé", value: 3, tag: "histórico" },
+    historic: fromTally(WORLD_CUP_TITLES_HISTORY),
   },
   {
     key: "wc_goals", label: "Goles en Mundiales", scorers: "mundial",
@@ -86,6 +92,9 @@ const COUNTRY_OPTIONS = [
   { key: "copa_confederaciones", label: "Copa Confederaciones" },
   { key: "finalissima", label: "Finalissima" },
   { key: "oro_olimpico", label: "Oro olímpico" },
+  { key: "sudamericano_sub20", label: "Sudamericano Sub-20" },
+  { key: "mundial_sub17", label: "Mundial Sub-17" },
+  { key: "mundial_sub20", label: "Mundial Sub-20" },
 ];
 
 type Scope = "general" | "clubes" | "selecciones" | "jugadores";
@@ -160,7 +169,23 @@ export function CareerRankings({ career, worldYear }: { career: CareerRow; world
       if (!metric.continental || continentalOf(career.nationality) === metric.continental) {
         entries.push({ name: playerName, value: metric.mine(rows), mine: true });
       }
-      if (metric.historic) entries.push(metric.historic);
+      // One row per person: a real mark and a mark from this career never appear twice.
+      for (const mark of metric.historic ?? []) {
+        let value = mark.value;
+        const existing = entries.find((e) => e.name === mark.name);
+        if (metric.key === "champions") {
+          for (const [year, names] of Object.entries(CHAMPIONS_LATER)) {
+            const madridWon = history.newsEvents.get(Number(year))
+              ?.some((e) => e.trophyKey === "champions" && e.winner === "Real Madrid");
+            if (madridWon && names.includes(mark.name)) value += 1;
+          }
+        }
+        if (!existing) entries.push({ ...mark, value });
+        else if (metric.key === "goals_season") {
+          // Single-season record: keep the better of the two seasons.
+          if (value >= existing.value) Object.assign(existing, { value, tag: mark.tag });
+        }
+      }
       // Sons of the legends only stay outside the top 10 once they have scored.
       table = topTen(entries.map((e) => (e.value > 0 ? e : { ...e, family: false })));
     }
@@ -231,7 +256,7 @@ export function CareerRankings({ career, worldYear }: { career: CareerRow; world
           ? "Campeones reales hasta 2018 más lo ganado desde 2019."
           : scope === "selecciones"
             ? "Base real hasta 2018 más lo ganado desde 2019."
-            : "Historial real hasta 2018 más lo ocurrido desde 2019. Tu jugador suma solo sus temporadas guardadas. The Best incluye el FIFA World Player (1991–2015) y el MVP de Champions parte del premio al mejor jugador de Europa de la UEFA."}
+            : "Historial real hasta 2018 más lo ocurrido desde 2019. Tu jugador suma solo sus temporadas guardadas. The Best incluye el FIFA World Player (1991–2015) y el MVP de Champions parte de los premios de la UEFA desde 1998. Las cifras históricas de goles varían según la fuente."}
       </p>
       </>)}
 

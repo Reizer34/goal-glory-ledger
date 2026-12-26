@@ -91,7 +91,7 @@ export function CareerSeasonDialog({
     };
   };
   const [f, setF] = useState(initial);
-  const [trophies, setTrophies] = useState<TrophyCounts>(() => parseTrophies(season?.trophies));
+  const [trophies, setTrophies] = useState<TrophyCounts>(() => parseTrophies(season?.trophies, season?.age));
 
   const setText = (k: keyof ReturnType<typeof initial>) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setF((s) => ({ ...s, [k]: e.target.value }));
@@ -142,7 +142,7 @@ export function CareerSeasonDialog({
         setOpen(o);
         if (o) {
           setF(initial());
-          setTrophies(parseTrophies(season?.trophies));
+          setTrophies(parseTrophies(season?.trophies, season?.age));
         }
       }}
     >

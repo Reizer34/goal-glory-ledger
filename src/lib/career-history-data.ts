@@ -110,45 +110,49 @@ export const CLUB_TITLE_TOTALS_2018: Record<string, Record<string, number>> = TO
 /** Display name of every club with a real baseline. */
 export const BASELINE_CLUB_NAMES: Record<string, string> = DISPLAY;
 
-/** Real national-team titles at 31 December 2018 (senior tournaments and Olympic gold). */
+/** Real national-team titles at 31 December 2018 (senior tournaments, Olympic gold and youth tournaments). */
 export const NATIONAL_TEAM_TITLE_TOTALS_2018: Record<string, Record<string, number>> = {
-  uruguay: { mundial: 2, copa_america: 15, oro_olimpico: 2 },
-  argentina: { mundial: 2, copa_america: 14, copa_confederaciones: 1, finalissima: 1, oro_olimpico: 2 },
-  brasil: { mundial: 5, copa_america: 8, copa_confederaciones: 4, oro_olimpico: 1 },
+  uruguay: { mundial: 2, copa_america: 15, oro_olimpico: 2, sudamericano_sub20: 8 },
+  argentina: { mundial: 2, copa_america: 14, copa_confederaciones: 1, finalissima: 1, oro_olimpico: 2, mundial_sub20: 6, sudamericano_sub20: 5 },
+  brasil: { mundial: 5, copa_america: 8, copa_confederaciones: 4, oro_olimpico: 1, mundial_sub17: 3, mundial_sub20: 5, sudamericano_sub20: 11 },
   italia: { mundial: 4, eurocopa: 1, oro_olimpico: 1 },
-  alemania: { mundial: 4, eurocopa: 3, copa_confederaciones: 1 },
-  francia: { mundial: 2, eurocopa: 2, copa_confederaciones: 2, finalissima: 1, oro_olimpico: 1 },
-  espana: { mundial: 1, eurocopa: 3, oro_olimpico: 1 },
-  inglaterra: { mundial: 1 },
-  paraguay: { copa_america: 2 },
+  alemania: { mundial: 4, eurocopa: 3, copa_confederaciones: 1, mundial_sub20: 1 },
+  francia: { mundial: 2, eurocopa: 2, copa_confederaciones: 2, finalissima: 1, oro_olimpico: 1, mundial_sub17: 1, mundial_sub20: 1 },
+  espana: { mundial: 1, eurocopa: 3, oro_olimpico: 1, mundial_sub20: 1 },
+  inglaterra: { mundial: 1, mundial_sub17: 1, mundial_sub20: 1 },
+  paraguay: { copa_america: 2, sudamericano_sub20: 1 },
   peru: { copa_america: 2 },
   chile: { copa_america: 2 },
-  colombia: { copa_america: 1 },
+  colombia: { copa_america: 1, sudamericano_sub20: 3 },
   bolivia: { copa_america: 1 },
-  portugal: { eurocopa: 1 },
+  portugal: { eurocopa: 1, mundial_sub20: 2 },
   paisesbajos: { eurocopa: 1 },
   dinamarca: { eurocopa: 1, copa_confederaciones: 1 },
   grecia: { eurocopa: 1 },
-  urss: { eurocopa: 1, oro_olimpico: 2 },
+  urss: { eurocopa: 1, oro_olimpico: 2, mundial_sub17: 1, mundial_sub20: 1 },
   checoslovaquia: { eurocopa: 1, oro_olimpico: 1 },
-  mexico: { copa_confederaciones: 1, oro_olimpico: 1 },
+  mexico: { copa_confederaciones: 1, oro_olimpico: 1, mundial_sub17: 2 },
   hungria: { oro_olimpico: 3 },
   granbretana: { oro_olimpico: 3 },
-  yugoslavia: { oro_olimpico: 1 },
+  yugoslavia: { oro_olimpico: 1, mundial_sub20: 1 },
   polonia: { oro_olimpico: 1 },
   alemaniaoriental: { oro_olimpico: 1 },
   suecia: { oro_olimpico: 1 },
   belgica: { oro_olimpico: 1 },
   canada: { oro_olimpico: 1 },
-  nigeria: { oro_olimpico: 1 },
+  nigeria: { oro_olimpico: 1, mundial_sub17: 5 },
   camerun: { oro_olimpico: 1 },
+  ghana: { mundial_sub17: 2, mundial_sub20: 1 },
+  arabiasaudita: { mundial_sub17: 1 },
+  suiza: { mundial_sub17: 1 },
+  serbia: { mundial_sub20: 1 },
 };
 
 export const NATIONAL_TEAM_NAMES: string[] = [
   "Uruguay", "Argentina", "Brasil", "Italia", "Alemania", "Francia", "España", "Inglaterra", "Paraguay", "Perú",
   "Chile", "Colombia", "Bolivia", "Portugal", "Países Bajos", "Dinamarca", "Grecia", "URSS", "Checoslovaquia",
   "México", "Hungría", "Gran Bretaña", "Yugoslavia", "Polonia", "Alemania Oriental", "Suecia", "Bélgica",
-  "Canadá", "Nigeria", "Camerún",
+  "Canadá", "Nigeria", "Camerún", "Ghana", "Arabia Saudita", "Suiza", "Serbia",
 ];
 
 /** Teams that no longer play, left out of the yearly ranking. */

@@ -2,6 +2,7 @@
 // `seed` is the career id, so every career gets its own numbers and keeps them forever.
 import { seeded, talentOf, tournamentGoalsFor } from "./career-players";
 
+/** Fixed on purpose: moving it would rewrite the yearly goals already shown in saved careers. */
 const LAST_SIMULATED_YEAR = 2053;
 
 export interface LegendPlan {

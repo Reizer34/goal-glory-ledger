@@ -21,6 +21,7 @@ export type TrophyCountry =
   | "sudamerica"
   | "mundo"
   | "seleccion"
+  | "juveniles"
   | "individual";
 
 export type TrophyKind = "liga" | "copa" | "supercopa" | "internacional" | "individual";
@@ -143,10 +144,13 @@ export const TROPHIES: Trophy[] = [
   { key: "copa_america", label: "Copa América", short: "C. Amér.", group: "seleccion", country: "seleccion", kind: "internacional", points: 80 },
   { key: "eurocopa", label: "Eurocopa", short: "Eurocopa", group: "seleccion", country: "seleccion", kind: "internacional", points: 80 },
   { key: "finalissima", label: "Finalissima", short: "Finaliss.", group: "seleccion", country: "seleccion", kind: "internacional", points: 25 },
-  { key: "mundial_juvenil", label: "Mundial Sub-17 / Sub-20", short: "Mund. juv.", group: "seleccion", country: "seleccion", kind: "internacional", points: 15 },
-  { key: "sudamericano_sub20", label: "Sudamericano Sub-20", short: "Sudam. 20", group: "seleccion", country: "seleccion", kind: "internacional", points: 8 },
   { key: "oro_olimpico", label: "Oro olímpico", short: "Oro olímp.", group: "seleccion", country: "seleccion", kind: "internacional", points: 30 },
   { key: "copa_confederaciones", label: "Copa Confederaciones", short: "Confed.", group: "seleccion", country: "seleccion", kind: "internacional", points: 25 },
+
+  // Selecciones juveniles (separadas de la selección mayor)
+  { key: "mundial_sub17", label: "Mundial Sub-17", short: "Mund. S17", group: "seleccion", country: "juveniles", kind: "internacional", points: 15 },
+  { key: "mundial_sub20", label: "Mundial Sub-20", short: "Mund. S20", group: "seleccion", country: "juveniles", kind: "internacional", points: 20 },
+  { key: "sudamericano_sub20", label: "Sudamericano Sub-20", short: "Sudam. 20", group: "seleccion", country: "juveniles", kind: "internacional", points: 8 },
 
   // Premios individuales
   { key: "balon_oro", label: "Balón de Oro", short: "B. Oro", group: "individual", country: "individual", kind: "individual", points: 100 },
@@ -184,6 +188,7 @@ export const TROPHY_COUNTRY_ORDER: TrophyCountry[] = [
   "sudamerica",
   "mundo",
   "seleccion",
+  "juveniles",
   "individual",
 ];
 
@@ -200,6 +205,7 @@ export const TROPHY_COUNTRY_LABELS: Record<TrophyCountry, string> = {
   sudamerica: "Sudamérica · Clubes",
   mundo: "Mundial de Clubes",
   seleccion: "Títulos con la selección",
+  juveniles: "Selecciones juveniles",
   individual: "Premios individuales",
 };
 
@@ -248,13 +254,18 @@ export interface CareerSeason {
   trophies: unknown;
 }
 
-/** Normalises the stored trophies object to known keys with positive whole counts. */
-export function parseTrophies(raw: unknown): TrophyCounts {
+/**
+ * Normalises the stored trophies object to known keys with positive whole counts.
+ * Old seasons saved "mundial_juvenil" (both youth World Cups together): the age of that
+ * season decides which one it was (17 or younger: Sub-17; otherwise Sub-20).
+ */
+export function parseTrophies(raw: unknown, age?: number | null): TrophyCounts {
   const out: TrophyCounts = {};
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
   for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
     const n = Math.floor(Number(v));
-    if (GROUP_OF.has(k) && Number.isFinite(n) && n > 0) out[k] = n;
+    const key = k === "mundial_juvenil" ? (age != null && age <= 17 ? "mundial_sub17" : "mundial_sub20") : k;
+    if (GROUP_OF.has(key) && Number.isFinite(n) && n > 0) out[key] = (out[key] ?? 0) + n;
   }
   return out;
 }
@@ -303,7 +314,7 @@ export function buildSeasonRows(seasons: CareerSeason[]): SeasonRow[] {
   const sorted = [...seasons].sort((a, b) => a.season_number - b.season_number);
   let g = 0, a = 0, ng = 0, na = 0, pal = 0, tot = 0;
   return sorted.map((s) => {
-    const trophyCounts = parseTrophies(s.trophies);
+    const trophyCounts = parseTrophies(s.trophies, s.age);
     const c = seasonTrophyCounts(trophyCounts);
     g += s.goals; a += s.assists; ng += s.nt_goals; na += s.nt_assists;
     pal += c.team; tot += c.total;
@@ -351,13 +362,13 @@ export interface SeasonPerformance {
 export function seasonPerformance(seasons: CareerSeason[]): SeasonPerformance {
   const played = seasons.filter((s) =>
     s.matches + s.goals + s.assists + s.nt_matches + s.nt_goals + s.nt_assists > 0 ||
-    seasonTrophyCounts(parseTrophies(s.trophies)).total > 0,
+    seasonTrophyCounts(parseTrophies(s.trophies, s.age)).total > 0,
   );
   let goals = 0, assists = 0, matches = 0, titles = 0, awards = 0, peak = 0, titleSeasons = 0;
   for (const s of played) {
     const g = s.goals + s.nt_goals;
     const a = s.assists + s.nt_assists;
-    const trophies = seasonTrophyCounts(parseTrophies(s.trophies));
+    const trophies = seasonTrophyCounts(parseTrophies(s.trophies, s.age));
     goals += g; assists += a; matches += s.matches + s.nt_matches;
     titles += trophies.team; awards += trophies.individual;
     peak = Math.max(peak, g + a);
@@ -386,7 +397,7 @@ export function summarizeCareer(seasons: CareerSeason[]): CareerSummary {
   for (const row of seasons) {
     s.matches += row.matches; s.goals += row.goals; s.assists += row.assists;
     s.nt_matches += row.nt_matches; s.nt_goals += row.nt_goals; s.nt_assists += row.nt_assists;
-    const t = parseTrophies(row.trophies);
+    const t = parseTrophies(row.trophies, row.age);
     for (const [k, n] of Object.entries(t)) s.trophies[k] = (s.trophies[k] ?? 0) + n;
     const c = seasonTrophyCounts(t);
     s.palmares += c.team; s.individual += c.individual; s.totalTrophies += c.total;

@@ -24,6 +24,7 @@ export interface TitleCategoryInfo {
 }
 
 const PLAYER_ONLY_CATEGORIES: TitleCategoryInfo[] = [
+  { key: "mundial_juvenil", label: "Mundial juvenil (sin categoría)", group: "seleccion", country: "juveniles", legacy: true },
   { key: "olimpiadas", label: "Juegos Olímpicos", group: "seleccion", country: "seleccion", legacy: true },
   { key: "liga", label: "Otra liga", group: "club", country: "otros", legacy: true },
   { key: "copa", label: "Otra copa nacional", group: "club", country: "otros", legacy: true },

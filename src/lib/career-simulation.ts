@@ -13,7 +13,7 @@ import {
 import { buildLegendPlan, finalWorldCup, levelBoost, VETERAN_STINTS } from "./career-legends";
 import { buildPath, type PathSpell } from "./career-path";
 
-export const SIMULATION_END_YEAR = 2053;
+export const SIMULATION_END_YEAR = 2062;
 
 export interface SimulationSeason {
   row: SeasonRow;
@@ -280,6 +280,20 @@ const REAL_LEAGUE_SCORERS: Record<string, Record<number, string>> = {
   },
 };
 
+/** Real domestic cups and Argentine leagues: the supercups are played with these winners. */
+const REAL_CUPS: Record<string, Record<number, string>> = {
+  fa_cup: { 2019: "Manchester City", 2020: "Arsenal", 2021: "Leicester City", 2022: "Liverpool", 2023: "Manchester City", 2024: "Manchester United", 2025: "Crystal Palace" },
+  copa_rey: { 2019: "Valencia", 2020: "Real Sociedad", 2021: "Barcelona", 2022: "Real Betis", 2023: "Real Madrid", 2024: "Athletic Club", 2025: "Barcelona" },
+  copa_italia: { 2019: "Lazio", 2020: "Napoli", 2021: "Juventus", 2022: "Inter", 2023: "Inter", 2024: "Juventus", 2025: "Bologna" },
+  dfb_pokal: { 2019: "Bayern Múnich", 2020: "Bayern Múnich", 2021: "Borussia Dortmund", 2022: "RB Leipzig", 2023: "RB Leipzig", 2024: "Bayer Leverkusen", 2025: "Stuttgart", 2026: "Bayern Múnich" },
+  copa_fracia: { 2019: "Rennes", 2020: "Paris Saint-Germain", 2021: "Paris Saint-Germain", 2022: "Nantes", 2023: "Toulouse", 2024: "Paris Saint-Germain", 2025: "Paris Saint-Germain", 2026: "Lens" },
+  liga_argentina: { 2019: "Racing", 2020: "Boca Juniors", 2021: "River Plate", 2022: "Boca Juniors", 2023: "River Plate", 2024: "Vélez" },
+  copa_argentina: { 2019: "River Plate", 2021: "Boca Juniors", 2022: "Patronato", 2023: "Estudiantes", 2024: "Central Córdoba" },
+};
+for (const [key, winners] of Object.entries(REAL_CUPS)) {
+  REAL_COMPETITION_WINNERS[key] = { ...winners, ...REAL_COMPETITION_WINNERS[key] };
+}
+
 /** Earlier hand-picked 2026 choices; see USE_CUSTOM_2026_RESULTS. */
 const CUSTOM_2026_COMPETITIONS: Record<string, string> = {
   champions: "Manchester City", europa_league: "Tottenham Hotspur", conference_league: "Chelsea",
@@ -534,6 +548,143 @@ function isClubWorldCupYear(year: number): boolean {
   return year >= 2025 && (year - 2025) % 4 === 0;
 }
 
+/**
+ * Tournaments played between the winners of the previous year. `realOffset` points to the
+ * real edition contested by those same winners (-1: it was played the summer before).
+ */
+const DERIVED_TITLES: Record<string, { from: [string, string]; realOffset: number }> = {
+  supercopa_uefa: { from: ["champions", "europa_league"], realOffset: -1 },
+  recopa_sudamericana: { from: ["libertadores", "sudamericana"], realOffset: 0 },
+  intercontinental: { from: ["champions", "libertadores"], realOffset: -1 },
+  community_shield: { from: ["premier", "fa_cup"], realOffset: -1 },
+  supercopa_italia: { from: ["serie_a", "copa_italia"], realOffset: -1 },
+  supercopa_espana: { from: ["laliga", "copa_rey"], realOffset: 0 },
+  supercopa_alemania: { from: ["bundesliga", "dfb_pokal"], realOffset: -1 },
+  trofeo_campeones_fracia: { from: ["ligue_1", "copa_fracia"], realOffset: -1 },
+  supercopa_chile: { from: ["primera_chile", "copa_chile"], realOffset: 0 },
+  supercopa_brasil: { from: ["brasileirao", "copa_brasil"], realOffset: 0 },
+  supercopa_argentina: { from: ["liga_argentina", "copa_argentina"], realOffset: 0 },
+};
+
+/** Real winners of 2018, needed by the tournaments of 2019. */
+const WINNERS_2018: Record<string, string> = {
+  champions: "Real Madrid", europa_league: "Atlético de Madrid", libertadores: "River Plate",
+  sudamericana: "Athletico Paranaense", premier: "Manchester City", fa_cup: "Chelsea",
+  serie_a: "Juventus", copa_italia: "Juventus", laliga: "Barcelona", copa_rey: "Barcelona",
+  bundesliga: "Bayern Múnich", dfb_pokal: "Eintracht Frankfurt", ligue_1: "Paris Saint-Germain",
+  copa_fracia: "Paris Saint-Germain", primera_chile: "Universidad Católica", copa_chile: "Palestino",
+  brasileirao: "Palmeiras", copa_brasil: "Cruzeiro", liga_argentina: "Boca Juniors", copa_argentina: "Rosario Central",
+  // Supercups played in 2018.
+  supercopa_uefa: "Atlético de Madrid", community_shield: "Manchester City", supercopa_italia: "Juventus",
+  supercopa_alemania: "Bayern Múnich", trofeo_campeones_fracia: "Paris Saint-Germain", intercontinental: "Real Madrid",
+};
+
+function realResult(trophyKey: string, year: number): string | undefined {
+  if (year === 2018) return WINNERS_2018[trophyKey];
+  const fixed = year === 2026 ? FIXED_2026_COMPETITIONS[trophyKey] : undefined;
+  return fixed ?? REAL_COMPETITION_WINNERS[trophyKey]?.[year];
+}
+
+const sameClubName = (a: string, b: string) => canonicalClubKey(a) === canonicalClubKey(b);
+
+function defaultPool(trophyKey: string): readonly string[] {
+  const country = TROPHIES.find((trophy) => trophy.key === trophyKey)?.country;
+  const domesticIndex = ["inglaterra", "italia", "espana", "alemania", "francia", "chile", "brasil", "argentina"].indexOf(country ?? "");
+  return domesticIndex >= 0
+    ? LEAGUES[domesticIndex]?.clubs ?? CHAMPIONS_CLUBS
+    : country === "sudamerica"
+      ? LIBERTADORES_CLUBS
+      : country === "mundo"
+        ? [...CHAMPIONS_CLUBS, ...LIBERTADORES_CLUBS]
+        : CHAMPIONS_CLUBS;
+}
+
+/**
+ * Winner of a supercup or similar: always one of the two champions of this career's
+ * previous year (a double winner faces the runner-up), unless your player saved it.
+ */
+function derivedWinner(
+  year: number,
+  trophyKey: string,
+  rows: { row: SeasonRow; year: number }[],
+  won: Map<string, Map<number, string>>,
+): { winner: string; rival: string | null } {
+  const rule = DERIVED_TITLES[trophyKey]!;
+  const previous = (key: string) => (year - 1 === 2018 ? WINNERS_2018[key] : won.get(key)?.get(year - 1));
+  const [first, second] = rule.from.map(previous);
+  const real = realResult(trophyKey, year + rule.realOffset);
+  const one = first ?? second ?? defaultPool(trophyKey)[0]!;
+  let two = first ? second : undefined;
+  if (!two || sameClubName(one, two)) {
+    const realChampion = realResult(rule.from[0], year - 1);
+    const unchanged = realChampion !== undefined && sameClubName(realChampion, one);
+    two = unchanged && real && !sameClubName(real, one)
+      ? real
+      : weightedClubChoice(defaultPool(trophyKey).filter((club) => !sameClubName(club, one)), year, `${trophyKey}-rival`) ?? "Otro club";
+  }
+  const pair = [one, two];
+  const other = (club: string) => pair.find((item) => !sameClubName(item, club)) ?? null;
+
+  const mine = rows.find(({ row }) => (row.trophyCounts[trophyKey] ?? 0) > 0 && row.club?.trim())?.row.club?.trim();
+  if (mine) return { winner: mine, rival: pair.some((club) => sameClubName(club, mine)) ? other(mine) : null };
+
+  // A club your player belonged to cannot win what he did not register.
+  const myClubs = rows.map(({ row }) => row.club?.trim() ?? "").filter(Boolean);
+  const free = pair.filter((club) => !myClubs.some((mineClub) => sameClubName(mineClub, club)));
+  const eligible = free.length > 0 ? free : pair;
+  const winner = eligible.find((club) => real !== undefined && sameClubName(club, real))
+    ?? weightedClubChoice(eligible, year, trophyKey) ?? one;
+  return { winner, rival: other(winner) };
+}
+
+/** The Club World Cup is won by a continental champion of the previous four years. */
+function clubWorldCupWinner(
+  year: number,
+  rows: { row: SeasonRow; year: number }[],
+  won: Map<string, Map<number, string>>,
+): string {
+  const mine = rows.find(({ row }) => (row.trophyCounts["mundial_clubes"] ?? 0) > 0 && row.club?.trim())?.row.club?.trim();
+  if (mine) return mine;
+  const myClubs = rows.map(({ row }) => row.club?.trim() ?? "").filter(Boolean);
+  const qualified = ["champions", "libertadores"].flatMap((key) =>
+    [1, 2, 3, 4].map((back) => won.get(key)?.get(year - back)).filter((club): club is string => !!club),
+  );
+  const unique = [...new Map(qualified.map((club) => [canonicalClubKey(club), club])).values()]
+    .filter((club) => !myClubs.some((mineClub) => sameClubName(mineClub, club)));
+  const real = realResult("mundial_clubes", year);
+  return unique.find((club) => real !== undefined && sameClubName(club, real))
+    ?? weightedClubChoice(unique, year, "mundial_clubes") ?? "Otro club";
+}
+
+const YOUTH_TOURNAMENTS: {
+  key: string;
+  maxAge: number;
+  held: (year: number) => boolean;
+  real: Record<number, string>;
+  pool: string[];
+}[] = [
+  {
+    key: "mundial_sub17", maxAge: 17,
+    held: (year) => year === 2019 || year === 2023 || year >= 2025,
+    real: { 2019: "Brasil", 2023: "Alemania", 2025: "Portugal", 2026: "Italia" },
+    pool: ["Nigeria", "Brasil", "México", "Francia", "España", "Alemania", "Inglaterra", "Portugal", "Argentina", "Ghana", "Italia"],
+  },
+  {
+    key: "mundial_sub20", maxAge: 20,
+    held: (year) => year === 2019 || (year >= 2023 && year % 2 === 1),
+    real: { 2019: "Ucrania", 2023: "Uruguay", 2025: "Marruecos" },
+    pool: ["Argentina", "Brasil", "Francia", "España", "Inglaterra", "Portugal", "Uruguay", "Italia", "Colombia", "Ghana", "Nigeria", "Alemania"],
+  },
+  {
+    key: "sudamericano_sub20", maxAge: 20,
+    held: (year) => year === 2019 || (year >= 2023 && year % 2 === 1),
+    real: { 2019: "Ecuador", 2023: "Brasil", 2025: "Brasil" },
+    // Repeated names weigh more.
+    pool: ["Brasil", "Brasil", "Brasil", "Argentina", "Argentina", "Uruguay", "Uruguay", "Colombia", "Ecuador", "Paraguay", "Chile"],
+  },
+];
+const YOUTH_KEYS = new Set(YOUTH_TOURNAMENTS.map((item) => item.key));
+
 function competitionWinner(
   year: number,
   trophyKey: string,
@@ -551,15 +702,7 @@ function competitionWinner(
     if (runnerUp && !currentClubs.includes(normalizeHistoricalName(runnerUp))) return runnerUp;
   }
 
-  const country = TROPHIES.find((trophy) => trophy.key === trophyKey)?.country;
-  const domesticIndex = ["inglaterra", "italia", "espana", "alemania", "francia", "chile", "brasil", "argentina"].indexOf(country ?? "");
-  const defaults: readonly string[] = domesticIndex >= 0
-    ? LEAGUES[domesticIndex]?.clubs ?? CHAMPIONS_CLUBS
-    : country === "sudamerica"
-      ? LIBERTADORES_CLUBS
-      : country === "mundo"
-        ? [...CHAMPIONS_CLUBS, ...LIBERTADORES_CLUBS]
-        : CHAMPIONS_CLUBS;
+  const defaults = defaultPool(trophyKey);
   const taken = new Set(currentClubs.filter(Boolean).map(canonicalClubKey));
   const unique = new Map(defaults.map((club) => [canonicalClubKey(club), club]));
   const pool = [...unique].filter(([key]) => !taken.has(key)).map(([, club]) => club);
@@ -692,7 +835,10 @@ export function buildCareerSimulation(
     const champions = competitionWinner(year, "champions", yearRows);
     const libertadores = competitionWinner(year, "libertadores", yearRows);
     championsWinners.set(year, champions);
-    for (const trophy of TROPHIES.filter((item) => item.group === "club")) {
+    // Derived titles go last: they need the ordinary champions already decided.
+    const clubTrophies = TROPHIES.filter((item) => item.group === "club")
+      .sort((a, b) => Number(a.key in DERIVED_TITLES || a.key === "mundial_clubes") - Number(b.key in DERIVED_TITLES || b.key === "mundial_clubes"));
+    for (const trophy of clubTrophies) {
       const countryIndex = ["inglaterra", "italia", "espana", "alemania", "francia", "chile", "brasil", "argentina"].indexOf(trophy.country);
       const league = LEAGUES[countryIndex];
       // Every active league keeps producing champions, even when the player moves elsewhere.
@@ -708,18 +854,23 @@ export function buildCareerSimulation(
         (trophy.key === "intercontinental" && clubWorldCupYear) ||
         (trophy.key === "conference_league" && year < 2022);
       if ((!relevant && !saved) || (discontinued && !saved) || (wrongCalendar && !saved)) continue;
+      const derived = trophy.key in DERIVED_TITLES ? derivedWinner(year, trophy.key, yearRows, competitionWinners) : null;
       const winner = trophy.key === "champions"
         ? champions
         : trophy.key === "libertadores"
           ? libertadores
-          : competitionWinner(year, trophy.key, yearRows);
+          : derived
+            ? derived.winner
+            : trophy.key === "mundial_clubes"
+              ? clubWorldCupWinner(year, yearRows, competitionWinners)
+              : competitionWinner(year, trophy.key, yearRows);
       const winners = competitionWinners.get(trophy.key) ?? new Map<number, string>();
       winners.set(year, winner);
       competitionWinners.set(trophy.key, winners);
       if (trophy.key === "champions" || trophy.key === "libertadores") continue;
       addToMap(newsEvents, year, {
         id: `${trophy.key}-${year}`, trophyKey: trophy.key, kind: "competition", winner,
-        text: `${winner} ganó ${trophy.label} de ${year}${saved ? ` con ${playerName}` : ""}.`,
+        text: `${winner} ganó ${trophy.label} de ${year}${derived?.rival ? ` ante ${derived.rival}` : ""}${saved ? ` con ${playerName}` : ""}.`,
       });
     }
     const playerChampions = yearRows.some(({ row }) => (row.trophyCounts["champions"] ?? 0) > 0);
@@ -767,6 +918,15 @@ export function buildCareerSimulation(
     finalissima: { 2022: "Argentina" },
   };
   const nationalWinners = new Map<string, Map<number, string>>([["mundial", worldCupWinners]]);
+  /** Champion of the latest edition played before `year`. */
+  const reigning = (key: string, year: number, before2019: string) => {
+    const winners = nationalWinners.get(key);
+    for (let back = year - 1; back >= 2019; back -= 1) {
+      const winner = winners?.get(back);
+      if (winner) return winner;
+    }
+    return before2019;
+  };
   for (let year = 2019; year <= lastSavedYear; year += 1) {
     const yearRows = rows.filter((row) => row.year === year);
     const active = profiles.filter((profile) => profileClub(profile, year));
@@ -790,10 +950,12 @@ export function buildCareerSimulation(
         ? ["Argentina", "Brasil", "Uruguay", "Colombia"]
         : key === "eurocopa"
           ? ["España", "Francia", "Alemania", "Inglaterra", "Portugal", "Italia"]
-          : [nationalWinners.get("copa_america")?.get(year - 1) ?? "Argentina", nationalWinners.get("eurocopa")?.get(year - 1) ?? "España"];
+          : [reigning("copa_america", year, "Chile"), reigning("eurocopa", year, "Portugal")];
       const playerNation = nationalTeamDisplayName(nationality ?? "Tu selección");
       const eligible = pool.filter((nation) => yearRows.length === 0 || normalizeHistoricalName(nation) !== normalizeHistoricalName(playerNation));
-      const real = REAL_NATIONAL_WINNERS[key]?.[year];
+      const listed = REAL_NATIONAL_WINNERS[key]?.[year];
+      // A real Finalissima result only counts if that team is still a reigning champion here.
+      const real = key === "finalissima" && listed && !pool.includes(listed) ? undefined : listed;
       const winner = saved
         ? playerNation
         : real
@@ -842,6 +1004,30 @@ export function buildCareerSimulation(
       addToMap(newsEvents, year, {
         id: `${key}-${year}`, trophyKey: key, kind: "award", winner,
         text: `${winner} ganó ${trophy.label} de ${year}.`,
+      });
+    }
+  }
+
+  // Youth tournaments only feed the news and team honours, never adult awards.
+  for (let year = 2019; year <= lastSavedYear; year += 1) {
+    const yearRows = rows.filter((row) => row.year === year);
+    for (const tournament of YOUTH_TOURNAMENTS) {
+      const saved = yearRows.some(({ row }) => (row.trophyCounts[tournament.key] ?? 0) > 0);
+      if (!saved && !tournament.held(year)) continue;
+      const myNation = nationalTeamDisplayName(nationality ?? "Tu selección");
+      const couldPlay = yearRows.some(({ row }) => row.age != null && row.age <= tournament.maxAge);
+      const taken = (team: string) => couldPlay && normalizeHistoricalName(team) === normalizeHistoricalName(myNation);
+      const real = tournament.real[year];
+      const pool = tournament.pool.filter((team) => !taken(team));
+      const winner = saved
+        ? myNation
+        : real && !taken(real)
+          ? real
+          : pool[Math.floor(seeded(`${seed}-${tournament.key}-${year}`) * pool.length)]!;
+      const label = TROPHIES.find((trophy) => trophy.key === tournament.key)!.label;
+      addToMap(newsEvents, year, {
+        id: `${tournament.key}-${year}`, trophyKey: tournament.key, kind: "competition", winner,
+        text: `${winner} ganó el ${label} de ${year}${saved ? ` con ${playerName}` : ""}.`,
       });
     }
   }
@@ -1046,7 +1232,7 @@ export function buildCareerSimulation(
       ? messiWorldCupYear === null ? [] : [messiWorldCupYear]
       : [...profile.baseWorldCups, ...[...worldCupWinners].filter(([year, winner]) => winner === profile.nationality && profileClub(profile, year) && playsForCountry(profile.id, year)).map(([year]) => year)];
 
-    const honours = TROPHIES.filter((trophy) => !trophy.hidden && !["balon_oro", "botin_oro_europeo", "mundial", "champions", "bota_oro"].includes(trophy.key)).flatMap((trophy) => {
+    const honours = TROPHIES.filter((trophy) => !trophy.hidden && !["balon_oro", "botin_oro_europeo", "mundial", "champions", "bota_oro"].includes(trophy.key) && !YOUTH_KEYS.has(trophy.key)).flatMap((trophy) => {
       const years = [...newsEvents].filter(([year, events]) => events.some((event) =>
         event.trophyKey === trophy.key && (
           event.winner === profile.name ||

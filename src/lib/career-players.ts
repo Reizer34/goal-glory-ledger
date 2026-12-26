@@ -80,7 +80,7 @@ const REGEN_CLUBS = [
 ];
 
 const REGEN_FIRST_DEBUT = 2029;
-const REGEN_LAST_DEBUT = 2050;
+const REGEN_LAST_DEBUT = 2060;
 
 /** Two fictional prospects debut every year, so there is always a generation in its prime. */
 export const REGENS: Regen[] = [];

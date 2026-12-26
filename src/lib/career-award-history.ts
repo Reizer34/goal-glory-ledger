@@ -23,9 +23,12 @@ export const AWARD_HISTORY_2018: Record<string, Tally> = {
     ...once("Lothar Matthäus", "Marco van Basten", "Roberto Baggio", "Romário", "George Weah", "Rivaldo",
       "Luís Figo", "Fabio Cannavaro", "Kaká", "Luka Modrić"),
   },
-  // Best player in Europe (UEFA, since 2011): there was no Champions League MVP before 2019.
+  // UEFA Club Footballer of the Year (1998–2010) and Best Player in Europe (2011–2018).
   mejor_jugador_champions: {
-    "Cristiano Ronaldo": 3, "Lionel Messi": 2, ...once("Andrés Iniesta", "Franck Ribéry", "Luka Modrić"),
+    "Cristiano Ronaldo": 4, "Lionel Messi": 3,
+    ...once("Andrés Iniesta", "Franck Ribéry", "Luka Modrić", "Ronaldo Nazário", "David Beckham",
+      "Fernando Redondo", "Stefan Effenberg", "Zinedine Zidane", "Gianluigi Buffon", "Deco",
+      "Steven Gerrard", "Ronaldinho", "Kaká", "Diego Milito"),
   },
   balon_oro_mundial: once(
     "Paolo Rossi", "Diego Maradona", "Salvatore Schillaci", "Romário", "Ronaldo Nazário", "Oliver Kahn",
@@ -86,3 +89,41 @@ export function scorersAsOf(tournament: "mundial" | "eurocopa" | "copa_america",
   }
   return tally;
 }
+
+/** Most club goals in one season, all competitions, up to 2018. Figures vary slightly by source. */
+export const SEASON_GOALS_HISTORY: { name: string; value: number; season: string }[] = [
+  { name: "Lionel Messi", value: 73, season: "2011/12" },
+  { name: "Gerd Müller", value: 67, season: "1972/73" },
+  { name: "Ferenc Deák", value: 66, season: "1945/46" },
+  { name: "Dixie Dean", value: 63, season: "1927/28" },
+  { name: "Cristiano Ronaldo", value: 61, season: "2014/15" },
+  { name: "Luis Suárez", value: 59, season: "2015/16" },
+  { name: "Mário Jardel", value: 55, season: "2001/02" },
+  { name: "Zlatan Ibrahimović", value: 50, season: "2015/16" },
+  { name: "Eusébio", value: 50, season: "1967/68" },
+  { name: "Ronaldo Nazário", value: 47, season: "1996/97" },
+];
+
+/** Official career goals of retired greats. Sources disagree on several of them. */
+export const CAREER_GOALS_HISTORY: Tally = {
+  "Josef Bican": 805, "Romário": 772, "Pelé": 767, "Puskás": 746, "Gerd Müller": 735,
+  "Eusébio": 623, "Alfredo Di Stéfano": 512,
+};
+
+/** European Cup / Champions League winners' medals up to 2018. */
+export const CHAMPIONS_HISTORY: Tally = {
+  "Paco Gento": 6, "Alfredo Di Stéfano": 5, "Paolo Maldini": 5, "Alessandro Costacurta": 5, "José María Zárraga": 5,
+  "Sergio Ramos": 4, "Toni Kroos": 4, "Dani Carvajal": 4, "Clarence Seedorf": 4, "Gareth Bale": 4,
+  "Marcelo": 4, "Casemiro": 4, "Isco": 4, "Nacho": 4, "Raphaël Varane": 4,
+};
+
+/** Those still playing add a medal only if Real Madrid also wins that year in this career. */
+export const CHAMPIONS_LATER: Record<number, string[]> = {
+  2022: ["Toni Kroos", "Dani Carvajal", "Gareth Bale", "Marcelo", "Casemiro", "Isco", "Nacho"],
+  2024: ["Toni Kroos", "Dani Carvajal", "Nacho"],
+};
+
+export const WORLD_CUP_TITLES_HISTORY: Tally = {
+  "Pelé": 3, "Garrincha": 2, "Didi": 2, "Vavá": 2, "Nílton Santos": 2, "Djalma Santos": 2, "Gilmar": 2,
+  "Cafu": 2, "Ronaldo Nazário": 2, "Giuseppe Meazza": 2, "Giovanni Ferrari": 2, "Daniel Passarella": 2,
+};
